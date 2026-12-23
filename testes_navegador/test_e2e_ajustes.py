@@ -1,0 +1,80 @@
+"""Os ajustes feitos depois da primeira publicação.
+
+Módulo próprio, com servidor e banco próprios (o fixture `servidor` é por
+módulo): a conversa grava mensagens e o tema da conta muda no meio, e nada
+disso pode vazar para as telas dos outros módulos.
+"""
+
+import pytest
+
+from testes_navegador.conftest import abrir_encurtador, definir_tema
+
+pytestmark = pytest.mark.e2e
+
+LARGURAS = (390, 360, 320)
+
+# Quanto o documento passa da janela. Zero é o único valor aceitável: um pixel
+# a mais já deixa a tela inteira arrastar de lado no dedo.
+SOBRA_HORIZONTAL = "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+
+
+def _sobra(pagina):
+    return pagina.evaluate(SOBRA_HORIZONTAL)
+
+
+@pytest.mark.parametrize("tema", ["claro", "escuro"])
+def test_painel_nao_rola_de_lado_no_celular(autenticado, servidor, tema):
+    pagina = autenticado
+    definir_tema(pagina, servidor, tema)
+    for largura in LARGURAS:
+        pagina.set_viewport_size({"width": largura, "height": 800})
+        pagina.goto(f"{servidor}/")
+        pagina.wait_for_selector("text=Seus projetos")
+        assert _sobra(pagina) == 0, f"painel rola de lado em {largura}px no tema {tema}"
+        botao = pagina.locator(".head .btn2").bounding_box()
+        assert botao["x"] + botao["width"] <= largura, (
+            f"Novo projeto passa da margem em {largura}px"
+        )
+    definir_tema(pagina, servidor, "claro")
+
+
+def _telas_do_encurtador(pagina, servidor):
+    """O endereço de cada tela que a conta de exemplo alcança."""
+    abrir_encurtador(pagina, servidor)
+    projeto = pagina.url
+    pagina.click("text=Ambiente virtual e primeira rota")
+    pagina.wait_for_selector("[data-criterios]")
+    passo = pagina.url
+    return [
+        f"{servidor}/",
+        f"{servidor}/projetos/novo/",
+        f"{servidor}/conta/",
+        projeto,
+        projeto + "editar/",
+        projeto + "excluir/",
+        projeto + "planejar/",
+        projeto + "plano/editar/",
+        projeto + "plano/v1/",
+        projeto + "chat/",
+        passo,
+        passo + "editar/",
+        passo + "revisoes/",
+    ]
+
+
+def test_nenhuma_tela_rola_de_lado_no_celular(autenticado, servidor):
+    pagina = autenticado
+    telas = _telas_do_encurtador(pagina, servidor)
+    for largura in LARGURAS[1:]:
+        pagina.set_viewport_size({"width": largura, "height": 800})
+        for tela in telas:
+            pagina.goto(tela)
+            assert _sobra(pagina) == 0, f"{tela} rola de lado em {largura}px"
+
+
+def test_telas_sem_login_nao_rolam_de_lado_no_celular(pagina, servidor):
+    for largura in LARGURAS[1:]:
+        pagina.set_viewport_size({"width": largura, "height": 800})
+        for caminho in ("/conta/entrar/", "/conta/criar/", "/termos/", "/privacidade/"):
+            pagina.goto(servidor + caminho)
+            assert _sobra(pagina) == 0, f"{caminho} rola de lado em {largura}px"
