@@ -168,7 +168,8 @@ def test_remover_passo_concluido_pede_confirmacao(autenticado, servidor):
     perguntas = []
     pagina.once("dialog", lambda d: (perguntas.append(d.message), d.dismiss()))
     pagina.locator(LINHA).first.locator(LIXEIRA).click()
-    assert perguntas and "concluído" in perguntas[0]
+    assert perguntas
+    assert "concluído" in perguntas[0]
     assert pagina.locator(LINHA_VISIVEL).count() == antes
 
 

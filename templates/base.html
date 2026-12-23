@@ -1,7 +1,5 @@
 {% load static %}<!DOCTYPE html>
-<html lang="pt-br"
-      {% if user.is_authenticated %}data-tema-fonte="servidor"{% endif %}
-      {% if user.is_authenticated and user.tema != "auto" %}data-tema="{{ user.tema }}"{% endif %}>
+<html lang="pt-br"{% if user.is_authenticated %} data-tema-fonte="servidor"{% if user.tema != "auto" %} data-tema="{{ user.tema }}"{% endif %}{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,9 +24,9 @@
     <link rel="stylesheet" href="{% static 'css/dojo.css' %}">
 
     {% comment %}
-    O tema precisa estar no <html> ANTES do CSS pintar, senão quem escolheu o
-    escuro leva um clarão a cada página. Script externo e síncrono no head, em
-    vez de inline: a CSP não precisa abrir exceção para ele.
+    O tema precisa estar no elemento raiz ANTES do CSS pintar, senão quem
+    escolheu o escuro leva um clarão a cada página. Script externo e síncrono
+    no head, em vez de inline: a CSP não precisa abrir exceção para ele.
     {% endcomment %}
     <script src="{% static 'js/tema.js' %}" nonce="{{ request.csp_nonce }}"></script>
     {% block extra_head %}{% endblock %}
@@ -82,14 +80,14 @@ oferecer, e a marca no topo já leva até lá.
 {% endblock %}
 
 {% comment %}
-Avisos no canto de baixo, perto de onde a mão está. role="status" faz o leitor
-de tela anunciar sem roubar o foco.
+Avisos no canto de baixo, perto de onde a mão está. aria-live faz o leitor de
+tela anunciar sem roubar o foco.
 {% endcomment %}
-<div class="avisos" role="status" aria-live="polite" data-avisos>
+<div class="avisos" aria-live="polite" data-avisos>
     {% for message in messages %}
     <div class="aviso{% if message.tags == 'error' %} aviso--erro{% endif %}">
         <span>{{ message }}</span>
-        <button type="button" class="fecha" aria-label="Dispensar aviso">{% include "core/_ico.html" with ico="fechar" %}</button>
+        <button type="button" class="fecha"><span class="so-leitor">Dispensar aviso</span>{% include "core/_ico.html" with ico="fechar" %}</button>
     </div>
     {% endfor %}
     {% block avisos %}{% endblock %}

@@ -17,7 +17,7 @@
             {% if etapa.objetivo %}<p class="desc">{{ etapa.objetivo }}</p>{% endif %}
             {% for passo in etapa.passos.all %}
             {% if passo.status == "concluido" %}
-            <div class="st ok"><span class="mono">{{ passo.numero }}</span><span>{{ passo.titulo }}</span><i role="img" aria-label="estava concluído">{% include "core/_ico.html" with ico="ok" %}</i></div>
+            <div class="st ok"><span class="mono">{{ passo.numero }}</span><span>{{ passo.titulo }}</span><i>{% include "core/_ico.html" with ico="ok" %}<span class="so-leitor">estava concluído</span></i></div>
             {% else %}
             <div class="st"><span class="mono">{{ passo.numero }}</span><span>{{ passo.titulo }}</span></div>
             {% endif %}

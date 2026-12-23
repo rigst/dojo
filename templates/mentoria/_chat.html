@@ -13,7 +13,7 @@ um tem a própria Conversa no banco (ver mentoria/models.py).
             <p>{% if passo %}Passo {{ passo.numero }}: {{ passo.titulo }}{% else %}O projeto como um todo{% endif %}</p>
         </div>
         {% if passo %}
-        <button type="button" aria-label="Fechar conversa" data-chat-fechar>{% include "core/_ico.html" with ico="fechar" %}</button>
+        <button type="button" data-chat-fechar><span class="so-leitor">Fechar conversa</span>{% include "core/_ico.html" with ico="fechar" %}</button>
         {% endif %}
     </header>
 

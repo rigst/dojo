@@ -41,14 +41,14 @@
             <form method="post" action="{% url 'passo_mover' passo.pk %}">
                 {% csrf_token %}
                 <input type="hidden" name="direcao" value="cima">
-                <button type="submit" aria-label="Mover para cima" data-mover="cima"{% if forloop.first %} disabled{% endif %}>{% include "core/_ico.html" with ico="cima" %}</button>
+                <button type="submit" data-mover="cima"{% if forloop.first %} disabled{% endif %}><span class="so-leitor">Mover para cima</span>{% include "core/_ico.html" with ico="cima" %}</button>
             </form>
             <form method="post" action="{% url 'passo_mover' passo.pk %}">
                 {% csrf_token %}
                 <input type="hidden" name="direcao" value="baixo">
-                <button type="submit" aria-label="Mover para baixo" data-mover="baixo"{% if forloop.last %} disabled{% endif %}>{% include "core/_ico.html" with ico="baixo" %}</button>
+                <button type="submit" data-mover="baixo"{% if forloop.last %} disabled{% endif %}><span class="so-leitor">Mover para baixo</span>{% include "core/_ico.html" with ico="baixo" %}</button>
             </form>
-            <a href="{% url 'passo_editar' passo.pk %}" aria-label="Editar o passo">{% include "core/_ico.html" with ico="editar" %}</a>
+            <a href="{% url 'passo_editar' passo.pk %}"><span class="so-leitor">Editar o passo</span>{% include "core/_ico.html" with ico="editar" %}</a>
             {% comment %}
             A lixeira não pergunta: o aviso de baixo traz "Desfazer" por uns 8
             segundos (ver static/js/plano_editar.js). Passo já concluído é
@@ -56,7 +56,7 @@
             {% endcomment %}
             <form method="post" action="{% url 'passo_remover' passo.pk %}" data-remover>
                 {% csrf_token %}
-                <button type="submit" aria-label="Remover o passo"{% if passo.status == "concluido" %} data-confirmar="Remover “{{ passo.titulo }}”? Ele já foi concluído."{% endif %}>{% include "core/_ico.html" with ico="excluir" %}</button>
+                <button type="submit"{% if passo.status == "concluido" %} data-confirmar="Remover “{{ passo.titulo }}”? Ele já foi concluído."{% endif %}><span class="so-leitor">Remover o passo</span>{% include "core/_ico.html" with ico="excluir" %}</button>
             </form>
         </div>
     </div>
@@ -70,7 +70,7 @@
     <div class="aviso">
         <span data-texto></span>
         <button type="button" class="desfaz" data-desfazer>Desfazer</button>
-        <button type="button" class="fecha" aria-label="Dispensar aviso">{% include "core/_ico.html" with ico="fechar" %}</button>
+        <button type="button" class="fecha"><span class="so-leitor">Dispensar aviso</span>{% include "core/_ico.html" with ico="fechar" %}</button>
     </div>
 </template>
 {% endblock %}

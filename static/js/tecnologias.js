@@ -29,16 +29,48 @@
     var escolhidas = raiz.querySelector("[data-escolhidas]");
     var busca = raiz.querySelector("#tec-busca");
     var lista = raiz.querySelector("[data-lista]");
-    var nada = raiz.querySelector("[data-nada]");
     var icone = raiz.querySelector("[data-ico-tirar]");
-    var opcoes = Array.prototype.slice.call(lista.querySelectorAll("[role=option]"));
+    var blocoCaixas = raiz.querySelector("[data-caixas]");
     var caixas = {};
-    raiz.querySelectorAll("[data-caixas] input[type=checkbox]").forEach(function (caixa) {
-        caixas[caixa.value] = caixa;
-    });
+    var opcoes = [];
     var ativa = -1;
 
-    raiz.querySelector("[data-caixas]").hidden = true;
+    /* A lista nasce das caixas do formulário: cada <h3> abre um grupo, cada
+     * caixa vira uma opção. Uma fonte só para o POST, o sem-JS e a busca. */
+    function montarLista() {
+        lista.setAttribute("role", "listbox");
+        lista.setAttribute("aria-labelledby", "tec-titulo");
+        lista.setAttribute("aria-multiselectable", "true");
+        var grupo = null;
+        Array.prototype.forEach.call(blocoCaixas.children, function (filho) {
+            if (filho.tagName === "H3") {
+                grupo = lista.appendChild(document.createElement("div"));
+                grupo.setAttribute("role", "group");
+                grupo.setAttribute("aria-label", filho.textContent.trim());
+                var titulo = grupo.appendChild(document.createElement("h3"));
+                titulo.textContent = filho.textContent.trim();
+                titulo.setAttribute("aria-hidden", "true");
+                return;
+            }
+            var caixa = filho.querySelector("input[type=checkbox]");
+            if (!caixa || !grupo) return;
+            caixas[caixa.value] = caixa;
+            var op = grupo.appendChild(document.createElement("div"));
+            op.setAttribute("role", "option");
+            op.id = "tec-op-" + caixa.value;
+            op.dataset.valor = caixa.value;
+            op.textContent = filho.textContent.trim();
+            opcoes.push(op);
+        });
+        var vazio = lista.appendChild(document.createElement("p"));
+        vazio.className = "vazio";
+        vazio.hidden = true;
+        vazio.textContent = "Nada com esse nome na lista.";
+        return vazio;
+    }
+
+    var nada = montarLista();
+    blocoCaixas.hidden = true;
     tag.hidden = false;
 
     function normal(texto) {
@@ -58,7 +90,9 @@
             var botao = document.createElement("button");
             botao.type = "button";
             botao.dataset.valor = op.dataset.valor;
-            botao.setAttribute("aria-label", "Tirar " + op.textContent.trim());
+            var acao = botao.appendChild(document.createElement("span"));
+            acao.className = "so-leitor";
+            acao.textContent = "Tirar ";
             botao.appendChild(document.createTextNode(op.textContent.trim()));
             botao.appendChild(icone.content.firstElementChild.cloneNode(true));
             escolhidas.appendChild(botao);

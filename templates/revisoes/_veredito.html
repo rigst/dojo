@@ -10,7 +10,7 @@ antigos continuarem legíveis.
     <ul class="rev">
         {% for item in revisao.criterios_avaliados %}
         <li>
-            <span aria-label="{% if item.atende %}atende{% else %}não atende{% endif %}" role="img">{% if item.atende %}{% include "core/_ico.html" with ico="ok" %}{% else %}{% include "core/_ico.html" with ico="fechar" %}{% endif %}</span>
+            <span>{% if item.atende %}{% include "core/_ico.html" with ico="ok" %}{% else %}{% include "core/_ico.html" with ico="fechar" %}{% endif %}<span class="so-leitor">{% if item.atende %}atende{% else %}não atende{% endif %}</span></span>
             <div><b>{{ item.criterio|prosa_curta }}</b>{% if item.comentario %}<p>{{ item.comentario|prosa_curta }}</p>{% endif %}</div>
         </li>
         {% endfor %}

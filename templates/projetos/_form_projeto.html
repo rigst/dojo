@@ -28,7 +28,7 @@ escolhe um ao gerar o plano.
     {% comment %}
     A busca filtra a lista de tecnologias que já existe (ver
     static/js/tecnologias.js), e as escolhidas viram etiquetas. As caixas de
-    marcar continuam no formulário: são elas que vão no POST, e são o que sobra
+    marcar são a fonte da lista: são elas que vão no POST, e são o que sobra
     para quem está sem JavaScript.
     {% endcomment %}
     <div class="tec" data-tecnologias>
@@ -39,17 +39,8 @@ escolhe um ao gerar o plano.
             <input id="tec-busca" type="text" role="combobox" aria-expanded="false" aria-controls="tec-lista"
                    aria-autocomplete="list" autocomplete="off" placeholder="Buscar tecnologia">
         </div>
-        <div class="lista" id="tec-lista" role="listbox" aria-labelledby="tec-titulo" aria-multiselectable="true" data-lista hidden>
-            {% for grupo in formulario.stacks_por_categoria %}
-            <div role="group" aria-label="{{ grupo.nome }}">
-                <h3 aria-hidden="true">{{ grupo.nome }}</h3>
-                {% for opcao in grupo.opcoes %}
-                <div role="option" id="tec-op-{{ opcao.data.value }}" data-valor="{{ opcao.data.value }}" aria-selected="false">{{ opcao.choice_label }}</div>
-                {% endfor %}
-            </div>
-            {% endfor %}
-            <p class="vazio" data-nada hidden>Nada com esse nome na lista.</p>
-        </div>
+        {% comment %}A lista da busca é montada pelo script a partir das caixas abaixo.{% endcomment %}
+        <div class="lista" id="tec-lista" data-lista hidden></div>
         <div class="caixas" data-caixas>
             {% for grupo in formulario.stacks_por_categoria %}
             <h3>{{ grupo.nome }}</h3>

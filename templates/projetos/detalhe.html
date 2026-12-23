@@ -34,7 +34,7 @@
             {% if etapa.objetivo %}<p class="desc">{{ etapa.objetivo }}</p>{% endif %}
             {% for passo in etapa.passos.all %}
             {% if passo.status == "concluido" %}
-            <a class="st ok" href="{{ passo.get_absolute_url }}"><span class="mono">{{ passo.numero }}</span><span>{{ passo.titulo }}</span><i role="img" aria-label="concluído">{% include "core/_ico.html" with ico="ok" %}</i></a>
+            <a class="st ok" href="{{ passo.get_absolute_url }}"><span class="mono">{{ passo.numero }}</span><span>{{ passo.titulo }}</span><i>{% include "core/_ico.html" with ico="ok" %}<span class="so-leitor">concluído</span></i></a>
             {% elif passo.pk == atual.pk %}
             {% comment %}
             A ação central da tela. Sem ela, quem acabou de gerar o plano cai
