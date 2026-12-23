@@ -812,12 +812,21 @@ p.er { margin-bottom: 24px; }
     display: grid;
     grid-template-columns: 1fr 1.4fr auto;
     gap: 16px;
-    align-items: end;
+    align-items: start;
     margin-bottom: 8px;
 }
 
 .et .cp { margin: 0; }
 .et .cp input { height: 48px; }
+
+/* O objetivo da etapa cresce com o texto: num campo de uma linha a frase
+   ficava cortada. Onde field-sizing não existe, static/js/plano_editar.js
+   mede a altura. */
+.et .cp textarea { min-height: 48px; padding: 9px 16px; resize: none; field-sizing: content; }
+
+/* Alinhado pelo topo, o botão desce a altura do rótulo (28.8px + 8px) para
+   ficar na linha dos campos, que agora têm altura variável. */
+.et form.etapa > .btn2 { margin-top: 37px; }
 .et input.t { font: 600 22px var(--mincho); }
 
 .ed {
@@ -1040,7 +1049,7 @@ main.erro, main.solto { grid-column: 1 / -1; width: 100%; max-width: 1040px; mar
     .espera { grid-template-columns: 1fr; gap: 24px; }
     .espera .enso { width: 200px; }
     .et form.etapa { grid-template-columns: 1fr; }
-    .et form.etapa .btn2 { justify-self: end; }
+    .et form.etapa .btn2 { justify-self: end; margin-top: 0; }
     .ed { grid-template-columns: 44px 1fr; }
     .ed .ic { grid-column: 2; margin-left: -12px; }
     .plano .head { flex-direction: column; align-items: start; }
