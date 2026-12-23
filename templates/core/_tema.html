@@ -1,12 +1,6 @@
 {% comment %}
-Alternador de tema. Fica só aqui, no shell — a conta tinha uma seção própria
-de "Aparência" com os mesmos dois estados, redundante com este botão, e foi
-removida.
-
-Dois estados só (claro/escuro). O "acompanhar o sistema" não tem UI neste app.
+Alternador de tema: dois estados só (claro e escuro). O rótulo diz para onde o
+clique leva; quem decide qual dos dois aparece é o CSS, pelo data-tema do
+elemento raiz (ver static/js/tema.js e dojo-ui.js).
 {% endcomment %}
-<button type="button" class="tema-botao" data-tema-botao
-        aria-label="Alternar entre tema claro e escuro">
-    <span class="tema-ico tema-ico--sol">{% include "core/_ico.html" with ico="sol" %}</span>
-    <span class="tema-ico tema-ico--lua">{% include "core/_ico.html" with ico="lua" %}</span>
-</button>
+<button type="button" data-tema-botao><span class="tema-escuro">Tema escuro</span><span class="tema-claro">Tema claro</span></button>

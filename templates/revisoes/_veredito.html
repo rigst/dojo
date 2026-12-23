@@ -1,0 +1,38 @@
+{% load prosa %}
+{% comment %}
+O corpo de uma revisão, igual na tela própria e no fragmento devolvido pelo
+stream. A revisão saiu do fluxo do passo; estas telas ficam para os envios
+antigos continuarem legíveis.
+{% endcomment %}
+{% if revisao.criterios_avaliados %}
+<div class="bl">
+    <h2>Critério por critério</h2>
+    <ul class="rev">
+        {% for item in revisao.criterios_avaliados %}
+        <li>
+            <span>{% if item.atende %}{% include "core/_ico.html" with ico="ok" %}{% else %}{% include "core/_ico.html" with ico="fechar" %}{% endif %}<span class="so-leitor">{% if item.atende %}atende{% else %}não atende{% endif %}</span></span>
+            <div><b>{{ item.criterio|prosa_curta }}</b>{% if item.comentario %}<p>{{ item.comentario|prosa_curta }}</p>{% endif %}</div>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+{% if revisao.problemas %}
+<div class="bl">
+    <h2>O que ajustar</h2>
+    <ul class="rev">
+        {% for problema in revisao.problemas %}
+        <li>
+            <span class="mono">{{ problema.severidade }}</span>
+            <div><b>{{ problema.onde|prosa_curta }}</b><p>{{ problema.o_que|prosa_curta }}</p><p>{{ problema.por_que|prosa_curta }}</p></div>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+{% if revisao.pontos_fortes %}
+<div class="bl">
+    <h2>O que ficou bom</h2>
+    {% for ponto in revisao.pontos_fortes %}<p>{{ ponto|prosa_curta }}</p>{% endfor %}
+</div>
+{% endif %}

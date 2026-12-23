@@ -194,7 +194,8 @@ def test_tela_do_passo_nao_pede_mais_revisao(client, aluno, projeto):
     client.force_login(aluno)
     conteudo = client.get(f"/projetos/passo/{primeiro.pk}/").content
     assert f'action="/projetos/passo/{primeiro.pk}/concluir/"'.encode() in conteudo
-    assert b"Concluir passo" in conteudo
+    # O botão diz qual passo fecha, não só "concluir".
+    assert f"Concluir o passo {primeiro.numero}".encode() in conteudo
     assert b"/revisoes/" not in conteudo
     assert b'name="conteudo"' not in conteudo
     assert b'name="arquivos"' not in conteudo

@@ -3,42 +3,27 @@
 {% block title %}Plano v{{ plano.versao }} · {{ projeto.titulo }}{% endblock %}
 
 {% block content %}
-<div class="page">
-    <div class="page-head">
-        <span class="ds-kicker"><a href="{{ projeto.get_absolute_url }}">{{ projeto.titulo }}</a></span>
-        <h1 class="ds-h1">Plano v{{ plano.versao }}</h1>
-        <p class="page-sub">
-            Versão de {{ plano.gerado_em|date:"d/m/Y" }}, guardada quando o plano foi refeito.
-            É registro: não dá para editar nem retomar por aqui.
-        </p>
+<div class="pg">
+    <div>
+        <a class="back" href="{{ projeto.get_absolute_url }}">{% include "core/_ico.html" with ico="volta" %}{{ projeto.titulo }}</a>
+        <h1>Plano v{{ plano.versao }}</h1>
+        <p class="sub">Versão de {{ plano.gerado_em|date:"d/m/Y" }}, guardada quando o plano foi refeito. É registro: não dá para editar nem retomar por aqui.</p>
+        {% if plano.resumo %}<p class="sub">{{ plano.resumo }}</p>{% endif %}
     </div>
-
-    <section class="ds-card">
-        <h2 class="secao-titulo">O caminho de então</h2>
-        <p class="page-sub">{{ plano.resumo }}</p>
-
-        <ol class="etapas">
-            {% for etapa in etapas %}
-            <li class="etapa">
-                <div class="etapa-head">
-                    <span class="passo-num num">{{ etapa.ordem }}</span>
-                    <div>
-                        <h3>{{ etapa.titulo }}</h3>
-                        {% if etapa.objetivo %}<p class="ds-muted">{{ etapa.objetivo }}</p>{% endif %}
-                    </div>
-                </div>
-                <ul class="passos">
-                    {% for passo in etapa.passos.all %}
-                    <li class="passo-linha">
-                        <span class="passo-num num">{{ passo.numero }}</span>
-                        <span class="passo-titulo ds-muted">{{ passo.titulo }}</span>
-                        {% if passo.status == "concluido" %}{% include "core/_selo.html" with rotulo="Estava concluído" %}{% endif %}
-                    </li>
-                    {% endfor %}
-                </ul>
-            </li>
+    <div class="right">
+        {% for etapa in etapas %}
+        <section>
+            <h2>{{ etapa.titulo }}</h2>
+            {% if etapa.objetivo %}<p class="desc">{{ etapa.objetivo }}</p>{% endif %}
+            {% for passo in etapa.passos.all %}
+            {% if passo.status == "concluido" %}
+            <div class="st ok"><span class="mono">{{ passo.numero }}</span><span>{{ passo.titulo }}</span><i>{% include "core/_ico.html" with ico="ok" %}<span class="so-leitor">estava concluído</span></i></div>
+            {% else %}
+            <div class="st"><span class="mono">{{ passo.numero }}</span><span>{{ passo.titulo }}</span></div>
+            {% endif %}
             {% endfor %}
-        </ol>
-    </section>
+        </section>
+        {% endfor %}
+    </div>
 </div>
 {% endblock %}

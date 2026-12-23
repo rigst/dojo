@@ -156,6 +156,22 @@ def autenticado(pagina, servidor):
     return pagina
 
 
+def abrir_encurtador(pagina, servidor):
+    """Do painel até o projeto de exemplo.
+
+    O projeto mexido por último vira o destaque do painel, e o caminho até ele
+    é "Ver o caminho"; os outros são linhas da lista. Qual dos dois o
+    Encurtador é depende do que os testes anteriores do módulo criaram.
+    """
+    pagina.goto(f"{servidor}/")
+    linha = pagina.locator("a.row", has_text="Encurtador de links")
+    if linha.count():
+        linha.click()
+    else:
+        pagina.click("text=Ver o caminho")
+    pagina.wait_for_selector("text=O servidor de pé")
+
+
 # ---------------------------------------------------------------------------
 # Comparação de telas
 # ---------------------------------------------------------------------------
@@ -214,8 +230,11 @@ def comparar_tela(request):
 
         import io
 
-        atual = Image.open(io.BytesIO(bytes_tela)).convert("RGB")
-        referencia = Image.open(alvo).convert("RGB")
+        # RGBA, e não RGB: o pixelmatch escreve a imagem de diferença em quatro
+        # canais, e com RGB ele só quebra quando há diferença, que é justamente
+        # quando a comparação precisa funcionar.
+        atual = Image.open(io.BytesIO(bytes_tela)).convert("RGBA")
+        referencia = Image.open(alvo).convert("RGBA")
 
         if atual.size != referencia.size:
             _gravar_falha(nome, atual, None)
@@ -224,7 +243,7 @@ def comparar_tela(request):
                 f"A captura nova está em testes_navegador/diferencas/."
             )
 
-        diferenca = Image.new("RGB", atual.size)
+        diferenca = Image.new("RGBA", atual.size)
         pixels = pixelmatch(atual, referencia, diferenca, includeAA=True, threshold=0.12)
         proporcao = pixels / (atual.size[0] * atual.size[1])
 
@@ -255,12 +274,18 @@ def definir_tema(pagina, servidor, valor):
     ordem em que os testes rodaram.
     """
     pagina.goto(f"{servidor}/conta/")
-    pagina.check(f"input[name=tema][value={valor}]")
-    pagina.click("text=Salvar tema")
-    pagina.wait_for_selector("text=Aparência")
-
-    # Sair da Conta antes de devolver a página: o aviso "Tema atualizado" fica
-    # flutuando sobre o conteúdo e entraria na captura. Mensagem do Django é
-    # consumida ao ser renderizada, então a navegação seguinte já não a traz.
+    # O mesmo POST que o alternador do menu faz (ver static/js/dojo-ui.js). A
+    # seção "Aparência" da conta, que este helper usava, saiu do app.
+    status = pagina.evaluate(
+        """async (valor) => {
+            const token = document.cookie.split("; ").find(c => c.startsWith("csrftoken=")).split("=")[1];
+            const corpo = new FormData();
+            corpo.append("tema", valor);
+            const r = await fetch("/conta/tema/", {method: "POST", body: corpo, headers: {"X-CSRFToken": token}});
+            return r.status;
+        }""",
+        valor,
+    )
+    assert status == 204
     pagina.goto(f"{servidor}/")
     pagina.wait_for_selector("text=Seus projetos")

@@ -8,7 +8,7 @@ quebrarem, não todos.
 
 import pytest
 
-from testes_navegador.conftest import SENHA, USUARIO
+from testes_navegador.conftest import SENHA, USUARIO, abrir_encurtador
 
 pytestmark = pytest.mark.e2e
 
@@ -42,20 +42,25 @@ def test_visitante_entra_e_ja_tem_projeto(pagina, servidor):
     assert "/projetos" in pagina.url or "Seus projetos" in pagina.content()
 
 
+def _abrir_o_passo_da_vez(pagina, servidor):
+    """Painel, projeto, passo da vez."""
+    abrir_encurtador(pagina, servidor)
+    pagina.click("text=Ambiente virtual e primeira rota")
+    pagina.wait_for_selector("text=Concluir o passo 1.1")
+
+
 def test_do_painel_ate_o_passo(autenticado, servidor):
     """A rota mais percorrida do app: painel, projeto, passo da vez."""
     pagina = autenticado
-    pagina.click("text=Encurtador de links")
-    pagina.wait_for_selector("text=O servidor de pé")
-
-    pagina.click("text=Ambiente virtual e primeira rota")
-    pagina.wait_for_selector("text=Concluir passo")
+    _abrir_o_passo_da_vez(pagina, servidor)
 
     corpo = pagina.inner_text("body")
     # As três camadas são a promessa do app: o que fazer, como, e por quê.
     assert "ambiente virtual" in corpo.lower()
     assert "Como fazer" in corpo or "como fazer" in corpo.lower()
-    assert "Concluir passo" in corpo
+    assert "Concluir o passo 1.1" in corpo
+    # E o progresso fala em etapa e passo, nunca em "passo 3 de 7".
+    assert "Etapa 1 de 3, passo 1.1" in corpo
 
 
 def test_criar_projeto_e_gerar_o_plano(autenticado, servidor):
@@ -86,26 +91,25 @@ def test_chat_responde_no_passo(autenticado, servidor):
     """O chat é SSE: chegar de uma vez, ou não chegar, é sempre defeito de
     integração, nunca de lógica."""
     pagina = autenticado
-    pagina.click("text=Encurtador de links")
-    pagina.click("text=Ambiente virtual e primeira rota")
+    _abrir_o_passo_da_vez(pagina, servidor)
 
-    pagina.fill("[data-pergunta]", "Por que preciso de ambiente virtual?")
-    pagina.click("[data-enviar]")
+    # Pela caixa "Travou?", que abre a conversa na coluna do passo.
+    pagina.fill("#pergunta-rapida", "Por que preciso de ambiente virtual?")
+    pagina.click("[data-perguntar] button[type=submit]")
 
-    pagina.wait_for_selector(".msg--mentor", timeout=60000)
-    resposta = pagina.inner_text(".msg--mentor")
-    assert resposta.strip()
+    pagina.wait_for_selector(".fluxo .ele .prosa p", timeout=60000)
+    resposta = pagina.inner_text(".fluxo .ele >> nth=-1")
+    assert resposta.replace("Mentor", "").strip()
 
 
 def test_concluir_o_passo_abre_o_seguinte(autenticado, servidor):
     """Concluir é o que faz o plano andar. Se o botão não abrir o passo
     seguinte, o app inteiro para no primeiro item."""
     pagina = autenticado
-    pagina.click("text=Encurtador de links")
-    pagina.click("text=Ambiente virtual e primeira rota")
+    _abrir_o_passo_da_vez(pagina, servidor)
 
     antes = pagina.url
-    pagina.click("text=Concluir passo")
+    pagina.click("text=Concluir o passo 1.1")
 
     # A conclusão redireciona para o passo recém-aberto, e o aviso diz qual é.
     pagina.wait_for_selector("text=Liberado:", timeout=60000)
@@ -144,8 +148,7 @@ def test_tema_escuro_persiste_entre_paginas(autenticado, servidor):
 def test_um_aluno_nao_abre_o_projeto_do_outro(autenticado, servidor, page, browser):
     """O isolamento tem teste de unidade, mas aqui ele é verificado pela porta
     da frente, que é por onde um ataque chegaria."""
-    endereco = None
-    autenticado.click("text=Encurtador de links")
+    abrir_encurtador(autenticado, servidor)
     endereco = autenticado.url
 
     outra = browser.new_context()

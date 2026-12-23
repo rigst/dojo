@@ -35,8 +35,8 @@ NOTAS: list[str] = [
     "**Redis**: o servidor em uso é a série 7.0 (BSD-3-Clause). As versões 7.4 a "
     "7.9 passaram a ser RSALv2/SSPL, que não são licenças livres segundo a OSI. "
     "Ao atualizar o servidor, reveja esta seção.",
-    "As fontes em `static/fonts/` (Zen Old Mincho, Zen Kaku Gothic New, M PLUS 1 "
-    "Code) são vendorizadas do Google Fonts sob a SIL Open Font License 1.1 "
+    "As fontes em `static/fonts/` (Zen Old Mincho, Mona Sans, Geist Mono) são "
+    "vendorizadas do Google Fonts sob a SIL Open Font License 1.1 "
     "(`OFL.txt` junto aos arquivos), não sob a licença do código.",
 ]
 

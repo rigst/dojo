@@ -16,36 +16,31 @@
     var erro = caixa.querySelector("[data-erro]");
     var espera = caixa.querySelector("[data-espera]");
 
+    var parar = window.Dojo.relogio(decorrido);
+
     function mostrarErro(mensagem) {
+        parar();
         espera.hidden = true;
         erro.hidden = false;
         erro.textContent = mensagem;
     }
 
-    var inicio = Date.now();
-    var relogio = setInterval(function () {
-        var s = Math.round((Date.now() - inicio) / 1000);
-        decorrido.textContent = s + "s";
-    }, 1000);
-
     var fonte = new EventSource(caixa.dataset.stream);
 
     fonte.addEventListener("fim", function (e) {
-        clearInterval(relogio);
+        parar();
         fonte.close();
         estado.textContent = "Pronto. Abrindo o passo…";
         window.location = JSON.parse(e.data).url;
     });
 
     fonte.addEventListener("erro", function (e) {
-        clearInterval(relogio);
         fonte.close();
         mostrarErro(JSON.parse(e.data).mensagem);
     });
 
     fonte.onerror = function () {
         if (fonte.readyState === EventSource.CLOSED) {
-            clearInterval(relogio);
             mostrarErro("A conexão caiu antes de o passo ficar pronto. Recarregue a página para tentar de novo.");
         }
     };

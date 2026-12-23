@@ -1,0 +1,15 @@
+<div class="ft">
+    <a class="back" href="{{ passo.get_absolute_url }}">{% include "core/_ico.html" with ico="volta" %}Voltar ao passo</a>
+    {% if revisao.aprovado %}
+    {% if passo.proximo %}
+    <a class="btn" href="{{ passo.proximo.get_absolute_url }}">Ir para o passo {{ passo.proximo.numero }}</a>
+    {% else %}
+    <a class="btn" href="{{ passo.projeto.get_absolute_url }}">Ver o caminho</a>
+    {% endif %}
+    {% else %}
+    <form method="post" action="{% url 'passo_concluir' passo.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn2" data-confirmar="Seguir mesmo sem resolver o que a revisão apontou?">Seguir mesmo assim</button>
+    </form>
+    {% endif %}
+</div>

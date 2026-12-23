@@ -1,13 +1,12 @@
 {% extends "usuarios/_auth_base.html" %}
 {% block title %}Link enviado{% endblock %}
 {% block auth %}
-<div class="auth-header">
-    <h1>Verifique seu e-mail</h1>
-    {% comment %}
-    A mensagem não confirma se o e-mail existe: dizer "não encontramos essa
-    conta" transformaria a tela num verificador de quem tem conta aqui.
-    {% endcomment %}
-    <p>Se houver uma conta com esse endereço, o link de troca de senha chega em instantes. Ele vale por algumas horas.</p>
-</div>
-<p class="auth-rodape"><a href="{% url 'login' %}">Voltar para a entrada</a>.</p>
+<h1>Verifique seu e-mail</h1>
+{% comment %}
+A mensagem não confirma se o e-mail existe: dizer "não encontramos essa
+conta" transformaria a tela num verificador de quem tem conta aqui. O prazo
+vem de PASSWORD_RESET_TIMEOUT (ver usuarios/prazo.py), não escrito à mão.
+{% endcomment %}
+<p class="sub">Se houver uma conta com esse endereço, o link de troca de senha chega em instantes. Ele vale por {{ prazo_do_link }}.</p>
+<div class="pe"><a class="lk alvo" href="{% url 'login' %}">Voltar para a entrada</a></div>
 {% endblock %}

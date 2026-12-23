@@ -1,25 +1,22 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static enso %}
 
 {% block title %}Revisando{% endblock %}
 
 {% block content %}
-<div class="page page--leitura" data-revisar
+<div class="nv" data-revisar
      data-stream="{% url 'revisao_stream' submissao.pk %}"
      data-destino="{% url 'revisao_detalhe' 0 %}">
-    <div class="page-head">
-        <span class="ds-kicker">{{ submissao.passo.projeto.titulo }} · passo {{ submissao.passo.numero }}</span>
-        <h1 class="ds-h2">Lendo seu código</h1>
-        <p class="page-sub">O mentor está conferindo critério por critério. Leva alguns segundos.</p>
-    </div>
-
-    <section class="ds-card">
-        <div class="espera" data-espera>
-            <p class="espera-estado" role="status" aria-live="polite">Revisando…</p>
-            <div class="ds-progress"><span class="ds-progress-fill espera-barra"></span></div>
+    <a class="back" href="{{ submissao.passo.get_absolute_url }}">{% include "core/_ico.html" with ico="volta" %}{{ submissao.passo.projeto.titulo }}, passo {{ submissao.passo.numero }}</a>
+    <h1>Lendo seu código</h1>
+    <div class="espera" data-espera>
+        <div class="gira">{% anel_fixo 240 0 0 .3 %}</div>
+        <div aria-live="polite">
+            <h2>Revisando</h2>
+            <p class="sub">O mentor está conferindo critério por critério. Leva alguns segundos.</p>
         </div>
-        <p class="auth-erro" data-erro hidden></p>
-    </section>
+    </div>
+    <p class="er" role="alert" data-erro hidden></p>
 </div>
 {% endblock %}
 

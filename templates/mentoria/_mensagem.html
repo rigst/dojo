@@ -1,12 +1,6 @@
 {% load prosa %}
 {% if mensagem.do_mentor %}
-<div class="msg msg--mentor">
-    <span class="msg-marca" aria-hidden="true"></span>
-    <div class="prosa">{{ mensagem.conteudo|prosa }}</div>
-    {% if mensagem.erro %}
-    <p class="msg-erro">resposta interrompida ({{ mensagem.erro }})</p>
-    {% endif %}
-</div>
+<div class="ele"><b>Mentor</b><div class="prosa">{{ mensagem.conteudo|prosa }}</div>{% if mensagem.erro %}<p class="er">A resposta foi interrompida.</p>{% endif %}</div>
 {% else %}
-<div class="msg msg--aluno"><p>{{ mensagem.conteudo }}</p></div>
+<div class="eu">{{ mensagem.conteudo }}</div>
 {% endif %}

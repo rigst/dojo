@@ -25,7 +25,8 @@ class ProjetoForm(forms.ModelForm):
         widgets = {
             "objetivo": forms.Textarea(
                 attrs={
-                    "rows": 5,
+                    "rows": 4,
+                    "class": "write",
                     "placeholder": "Ex.: um app de lista de tarefas com login, para eu usar de verdade no dia a dia.",
                 }
             ),
@@ -46,6 +47,9 @@ class ProjetoForm(forms.ModelForm):
         if not self.instance.pk:
             self.fields["titulo"].required = False
         self.fields["subtitulo"].required = False
+        self.fields["objetivo"].error_messages["required"] = (
+            "Escreva o que o programa faz. O plano sai deste texto."
+        )
 
     def stacks_por_categoria(self):
         """As opções de stack agrupadas, na ordem das categorias.
@@ -88,15 +92,16 @@ class PassoForm(forms.ModelForm):
     """
 
     criterios_aceite = forms.CharField(
-        label="Critérios de aceite",
+        label="Você terminou quando",
         required=False,
-        widget=forms.Textarea(attrs={"rows": 4, "placeholder": "Um por linha."}),
-        help_text="Um por linha. Verificáveis: “o endpoint devolve 404 para id inexistente”, não “o código está bom”.",
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text="Um por linha. Algo que dê para testar: “o endpoint devolve 404 para id inexistente”, não “o código está bom”.",
     )
     armadilhas = forms.CharField(
         label="Onde costuma dar errado",
         required=False,
-        widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Uma por linha."}),
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Um por linha.",
     )
 
     class Meta:

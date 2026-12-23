@@ -1,25 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Trocar senha{% endblock %}
 {% block content %}
-<div class="page page--leitura">
-    <div class="page-head">
-        <span class="ds-kicker"><a href="{% url 'conta' %}">Conta</a></span>
-        <h1 class="ds-h1">Trocar senha</h1>
+<form method="post" class="nv cur">
+    {% csrf_token %}
+    <h1>Trocar senha</h1>
+    <p class="sub">Trocar a senha encerra as outras sessões abertas nesta conta.</p>
+    {% for campo in form %}{% include "core/_campo.html" %}{% endfor %}
+    <div class="ft">
+        <a class="back" href="{% url 'conta' %}">{% include "core/_ico.html" with ico="volta" %}Voltar</a>
+        <button type="submit" class="btn">Salvar senha</button>
     </div>
-    <form method="post" class="form-campos">
-        {% csrf_token %}
-        {% for campo in form %}
-        <div class="campo">
-            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-            {{ campo }}
-            {% if campo.help_text %}<span class="campo-ajuda">{{ campo.help_text }}</span>{% endif %}
-            {% if campo.errors %}<div class="campo-erro">{{ campo.errors }}</div>{% endif %}
-        </div>
-        {% endfor %}
-        <div class="form-actions">
-            <a class="ds-btn ds-btn--discreto" href="{% url 'conta' %}">Cancelar</a>
-            <button type="submit" class="ds-btn ds-btn--solid">Salvar senha</button>
-        </div>
-    </form>
-</div>
+</form>
 {% endblock %}

@@ -1,103 +1,98 @@
 {% extends "base.html" %}
-{% load static %}
+{% load enso %}
 
-{% block title %}Painel{% endblock %}
+{% block title %}Seus projetos{% endblock %}
+{% block body_class %}painel{% endblock %}
 
 {% block content %}
-<div class="page">
-    <div class="page-head page-head--row">
-        <div>
-            <span class="ds-kicker">{% if arquivados %}Arquivo{% else %}Prática{% endif %}</span>
-            <h1 class="ds-h1">{% if arquivados %}Projetos arquivados{% else %}Seus projetos{% endif %}</h1>
-            <p class="page-sub">
-                {% if arquivados %}
-                Saíram do painel, mas continuam inteiros. Abra um e desarquive quando quiser voltar a ele.
-                {% else %}
-                O mentor diz o que fazer, como fazer e por quê. Quem escreve o código é você.
-                {% endif %}
-            </p>
-        </div>
-        {% if projetos %}
-        <div class="page-head-actions">
-            <a class="ds-btn" href="{% url 'projeto_novo' %}">
-                {% include "core/_ico.html" with ico="novo" %}
-                <span>Novo projeto</span>
-            </a>
-        </div>
-        {% endif %}
-    </div>
-
-    {% if retomar %}
-    {% comment %}
-    A retomada vem antes da grade: quem abre o painel quase sempre quer voltar
-    para onde estava, não escolher entre projetos.
-    {% endcomment %}
-    <a class="retomar" href="{{ retomar.get_absolute_url }}">
-        <span class="retomar-ico">{% include "core/_ico.html" with ico="passo" %}</span>
-        <span class="retomar-texto">
-            <span class="ds-kicker">Continue de onde parou</span>
-            <strong>{{ retomar.titulo }}</strong>
-            <span class="ds-muted">{{ retomar.projeto.titulo }} · passo <span class="num">{{ retomar.numero }}</span></span>
-        </span>
-        <span class="retomar-seta">{% include "core/_ico.html" with ico="seta" %}</span>
-    </a>
-    {% endif %}
-
-    {% if tem_arquivados %}
-    <nav class="abas" aria-label="Filtro de projetos">
-        <a href="{% url 'painel' %}" class="aba{% if not arquivados %} is-active{% endif %}">Em prática</a>
-        <a href="{% url 'painel' %}?arquivados=1" class="aba{% if arquivados %} is-active{% endif %}">Arquivados</a>
-    </nav>
-    {% endif %}
-
-    {% if projetos %}
-    <div class="grade">
-        {% for projeto in projetos %}
-        {% with progresso=projeto.progresso %}
-        <a class="objeto-card" href="{{ projeto.get_absolute_url }}">
-            <span class="ds-kicker">{{ projeto.stacks_texto }}</span>
-            <h3>
-                {{ projeto.titulo }}
-                {% if projeto.status == "concluido" %}{% include "core/_selo.html" with rotulo="Plano concluído" %}{% endif %}
-            </h3>
-            <p>{{ projeto.subtitulo|default:projeto.objetivo|truncatechars:110 }}</p>
-            <div class="objeto-card-pe">
-                <div class="ds-progress" aria-hidden="true">
-                    <span class="ds-progress-fill" data-pct="{{ progresso.2 }}"></span>
-                </div>
-                <span class="ds-muted num">{{ progresso.0 }}/{{ progresso.1 }} etapas</span>
-            </div>
-        </a>
-        {% endwith %}
-        {% endfor %}
-    </div>
-    {% elif arquivados %}
-    <p class="ds-muted">Nenhum projeto arquivado.</p>
-    {% else %}
-    <section class="vazio">
-        <div class="vazio-texto">
-            <h2 class="secao-titulo">Comece por aqui</h2>
-            <p>Escolha algo que você realmente queira usar depois. Projeto sem destino vira exercício, e exercício a gente abandona no terceiro dia.</p>
-            <p>O mentor vai montar o caminho em etapas e passos, e acompanhar cada um deles com você.</p>
-            <p style="margin-top:1.4rem">
-                <a class="ds-btn ds-btn--solid" href="{% url 'projeto_novo' %}">
-                    {% include "core/_ico.html" with ico="novo" %}
-                    <span>Criar o primeiro projeto</span>
-                </a>
-            </p>
-        </div>
-        <figure class="vazio-arte">
-            {% comment %}
-            Sesshū, paisagem em tinta esparramada (domínio público). Ocupa o
-            vazio da primeira visita, que é a tela mais vazia do app, em vez
-            de deixar meio metro de cor lisa. Créditos em static/img/CREDITOS.md.
-            {% endcomment %}
-            <img src="{% static 'img/paisagem-tinta.png' %}" alt="">
-            <figcaption>Sesshū · séc. XV · domínio público</figcaption>
-        </figure>
-    </section>
-    {% endif %}
+{% if projetos or arquivados or tem_arquivados %}
+<div class="head">
+    <h1>Seus projetos</h1>
+    <a class="btn2" href="{% url 'projeto_novo' %}">Novo projeto</a>
 </div>
 
-{% if projetos %}{% include "core/_marca_dagua.html" %}{% endif %}
+{% if tem_arquivados %}
+<nav class="abas" aria-label="Filtro de projetos">
+    <a href="{% url 'painel' %}"{% if not arquivados %} aria-current="page"{% endif %}>Em prática</a>
+    <a href="{% url 'painel' %}?arquivados=1"{% if arquivados %} aria-current="page"{% endif %}>Arquivados</a>
+</nav>
+{% endif %}
+
+{% if arquivados %}
+<p class="sub">Saíram do painel, mas continuam inteiros. Abra um e desarquive quando quiser voltar a ele.</p>
+{% endif %}
+
+{% if retomar %}
+{% comment %}
+A retomada vem antes da lista: quem abre o painel quase sempre quer voltar
+para onde estava, não escolher entre projetos.
+{% endcomment %}
+{% with plano=projetos.0.planos_ativos.0 etapa=retomar.etapa %}
+{% with s=plano|situacao %}
+<section class="hero">
+    <div class="ring">{% anel_do_plano plano 400 titulo=s.etapa %}</div>
+    <div>
+        <p>{{ retomar.projeto.titulo }}</p>
+        <h2>{{ retomar.titulo }}</h2>
+        <p class="sub">Etapa {{ etapa.ordem }}: {{ etapa.titulo }}.{% if retomar.estimativa_min %} Uns {{ retomar.estimativa_min }} minutos de trabalho.{% endif %}</p>
+        <div class="acts">
+            <a class="btn" href="{{ retomar.get_absolute_url }}">{% if s.comecou %}Continuar{% else %}Começar{% endif %} o passo {{ retomar.numero }}</a>
+            <a class="btn2" href="{{ retomar.projeto.get_absolute_url }}">Ver o caminho</a>
+        </div>
+    </div>
+</section>
+{% endwith %}
+{% endwith %}
+{% endif %}
+
+<div>
+    {% for projeto in projetos %}
+    {% comment %}O projeto do destaque não se repete logo abaixo dele.{% endcomment %}
+    {% if not retomar or not forloop.first %}
+    {% with plano=projeto.planos_ativos.0 %}
+    {% with s=plano|situacao %}
+    <a class="row" href="{{ projeto.get_absolute_url }}">
+        {% anel_do_plano plano 64 semente=projeto.pk titulo="" %}
+        <b>{{ projeto.titulo }}</b>
+        <span>
+            {% if not plano %}{% if projeto.gerando %}Montando o plano{% else %}O plano ainda não foi montado{% endif %}
+            {% elif s.concluido %}Plano concluído
+            {% elif not s.passo_atual %}Preparando o próximo passo
+            {% elif arquivados %}Parou no passo {{ s.passo_atual.numero }}
+            {% else %}Próximo: {{ s.passo_atual.titulo }}{% endif %}
+        </span>
+        {% if s.concluido %}{% include "core/_selo.html" with rotulo="Plano concluído" %}{% else %}<em>{{ s.etapa|lower }}</em>{% endif %}
+    </a>
+    {% endwith %}
+    {% endwith %}
+    {% endif %}
+    {% empty %}
+    <p class="sub">{% if arquivados %}Nenhum projeto arquivado.{% else %}Nenhum projeto em prática agora. Os arquivados continuam na outra aba.{% endif %}</p>
+    {% endfor %}
+</div>
+{% else %}
+<div class="nada">
+    {% anel_fixo 320 0 titulo="Nenhum passo ainda" %}
+    <div>
+        <h1>Comece por aqui</h1>
+        <p>Escolha algo que você realmente queira usar depois. Projeto sem destino vira exercício, e exercício a gente abandona no terceiro dia.</p>
+        <p>O mentor vai montar o caminho em etapas e passos, e acompanhar cada um deles com você.</p>
+        <a class="btn" href="{% url 'projeto_novo' %}">Criar o primeiro projeto</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block avisos %}
+{% if desfazer_arquivar %}
+<div class="aviso" data-prazo="8000">
+    <span>Projeto arquivado.</span>
+    <form method="post" action="{% url 'projeto_arquivar' desfazer_arquivar %}">
+        {% csrf_token %}
+        <input type="hidden" name="volta" value="painel">
+        <button type="submit" class="desfaz">Desfazer</button>
+    </form>
+    <button type="button" class="fecha"><span class="so-leitor">Dispensar aviso</span>{% include "core/_ico.html" with ico="fechar" %}</button>
+</div>
+{% endif %}
 {% endblock %}

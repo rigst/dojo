@@ -4,6 +4,7 @@ from asgiref.sync import sync_to_async
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db.models import Prefetch
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET
@@ -13,7 +14,7 @@ from core.mixins import obter_do_usuario
 from ia.contabilidade import QuotaExcedida
 from mentoria import servicos as servicos_mentoria
 from projetos.forms import EtapaForm, PassoForm, ProjetoForm
-from projetos.models import Etapa, Passo, Projeto
+from projetos.models import Etapa, Passo, Plano, Projeto
 from projetos.servicos import (
     atualizar_status_do_projeto,
     etapa_pendente,
@@ -28,12 +29,19 @@ from projetos.servicos import (
 # meio da execução. Ver o comentário no create_task correspondente.
 _TAREFAS_EM_VOO: set[asyncio.Task] = set()
 
+DESFAZER_ARQUIVAR = "desfazer_arquivar"
+
 
 @require_GET
 @login_required
 def lista(request):
     arquivados = request.GET.get("arquivados") == "1"
-    consulta = Projeto.objects.do_usuario(request.user).prefetch_related("stacks")
+    # O plano ativo já com etapas e passos: cada linha desenha o próprio
+    # círculo, e sem isto seriam três consultas por projeto.
+    ativo = Plano.objects.filter(ativo=True).prefetch_related("etapas__passos")
+    consulta = Projeto.objects.do_usuario(request.user).prefetch_related(
+        Prefetch("planos", queryset=ativo, to_attr="planos_ativos")
+    )
     consulta = consulta.filter(status=Projeto.Status.ARQUIVADO) if arquivados else consulta.ativos()
     projetos = list(consulta)
 
@@ -64,6 +72,11 @@ def lista(request):
             "projetos": projetos,
             "retomar": None if arquivados else retomar,
             "arquivados": arquivados,
+            # O "Desfazer" do arquivamento aparece uma vez só, na volta ao
+            # painel logo depois de arquivar, e nunca na aba de arquivados.
+            "desfazer_arquivar": None
+            if arquivados
+            else request.session.pop(DESFAZER_ARQUIVAR, None),
             "tem_arquivados": Projeto.objects.do_usuario(request.user)
             .filter(status=Projeto.Status.ARQUIVADO)
             .exists(),
@@ -122,10 +135,12 @@ def arquivar(request, pk):
             projeto.save(update_fields=["status", "atualizado_em"])
             atualizar_status_do_projeto(projeto.plano_ativo)
             messages.success(request, "Projeto de volta ao painel.")
+            if request.POST.get("volta") == "painel":
+                return redirect("painel")
         else:
             projeto.status = Projeto.Status.ARQUIVADO
             projeto.save(update_fields=["status", "atualizado_em"])
-            messages.success(request, "Projeto arquivado. Ele continua na aba de arquivados.")
+            request.session[DESFAZER_ARQUIVAR] = projeto.pk
             return redirect("painel")
 
     return redirect("projeto_detalhe", pk=projeto.pk)
@@ -136,9 +151,11 @@ def excluir(request, pk):
     projeto = obter_do_usuario(Projeto, request.user, pk=pk)
 
     if request.method == "POST":
-        if request.POST.get("confirmacao") != projeto.titulo:
-            messages.error(request, "Digite o título do projeto para confirmar.")
-            return redirect("projeto_excluir", pk=projeto.pk)
+        digitado = request.POST.get("confirmacao", "")
+        if digitado != projeto.titulo:
+            # O erro fica junto do campo, com o que foi digitado ainda nele.
+            contexto = {"projeto": projeto, "digitado": digitado, "erro": "O título não confere."}
+            return render(request, "projetos/excluir.html", contexto)
 
         # Cascata: planos, etapas, passos, conversa e submissões vão junto.
         projeto.delete()
@@ -567,6 +584,10 @@ def passo_remover(request, pk):
         projeto_pk = passo.projeto.pk
         passo.delete()
         normalizar_fila(plano)
+        # Vindo do "Desfazer" da tela (ver static/js/plano_editar.js), o aviso
+        # já foi mostrado lá; um segundo, na próxima página, seria repetido.
+        if request.headers.get("X-Dojo-Em-Segundo-Plano"):
+            return HttpResponse(status=204)
         messages.success(request, "Passo removido.")
         return redirect("plano_editar", pk=projeto_pk)
 
@@ -616,6 +637,10 @@ def passo_detalhe(request, pk):
             "passo": passo,
             "projeto": projeto,
             "mensagens": conversa.mensagens.all(),
+            # O plano do próprio passo, não o ativo: um passo de versão antiga
+            # continua abrindo, e o círculo precisa ser o do plano dele.
+            "plano": passo.etapa.plano,
+            "concluido": passo.status == Passo.Status.CONCLUIDO,
             "anterior": passo.anterior,
             "proximo": passo.proximo,
             "pre_gerar_url": pre_gerar_url,
