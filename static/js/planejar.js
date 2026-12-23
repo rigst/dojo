@@ -24,7 +24,10 @@
     var acoes = caixa.querySelector("[data-briefing-acoes]");
     var botaoGerar = caixa.querySelector("[data-gerar]");
 
+    var pararRelogio = function () {};
+
     function mostrarErro(mensagem) {
+        pararRelogio();
         espera.hidden = true;
         // Numa retomada (F5 no meio da geração), o briefing nem está na
         // página: o jeito mais simples de voltar a um estado consistente é
@@ -39,6 +42,7 @@
         acoes.hidden = false;
         campo.hidden = false;
         botaoGerar.disabled = false;
+        botaoGerar.textContent = "Tentar de novo";
     }
 
     /* As perguntas do mentor, carregadas ao abrir a tela.
@@ -58,18 +62,17 @@
             if (perguntas.length) {
                 perguntas.forEach(function (p, i) {
                     var grupo = document.createElement("fieldset");
-                    grupo.className = "grupo";
+                    grupo.className = "per";
 
                     var legenda = document.createElement("legend");
                     legenda.textContent = p.pergunta;
                     grupo.appendChild(legenda);
 
                     var opcoes = document.createElement("div");
-                    opcoes.className = "escolhas";
+                    opcoes.className = "op";
 
                     (p.opcoes || []).forEach(function (texto) {
                         var rotulo = document.createElement("label");
-                        rotulo.className = "escolha escolha--compacta";
 
                         var entrada = document.createElement("input");
                         entrada.type = "radio";
@@ -87,8 +90,8 @@
                     grupo.appendChild(opcoes);
 
                     if (p.porque) {
-                        var ajuda = document.createElement("span");
-                        ajuda.className = "campo-ajuda";
+                        var ajuda = document.createElement("p");
+                        ajuda.className = "hint";
                         ajuda.textContent = p.porque;
                         grupo.appendChild(ajuda);
                     }
@@ -131,24 +134,19 @@
         erro && (erro.hidden = true);
         espera.hidden = false;
 
-        var inicio = Date.now();
-        var relogio = setInterval(function () {
-            var s = Math.round((Date.now() - inicio) / 1000);
-            decorrido.textContent = s + "s";
-        }, 1000);
+        pararRelogio = window.Dojo.relogio(decorrido);
 
         var url = caixa.dataset.stream + "?briefing=" + encodeURIComponent(briefing);
         var fonte = new EventSource(url);
 
         fonte.addEventListener("fim", function (e) {
-            clearInterval(relogio);
+            pararRelogio();
             fonte.close();
             estado.textContent = "Pronto. Abrindo o plano…";
             window.location = JSON.parse(e.data).url;
         });
 
         fonte.addEventListener("erro", function (e) {
-            clearInterval(relogio);
             fonte.close();
             mostrarErro(JSON.parse(e.data).mensagem);
         });
@@ -157,8 +155,7 @@
          * são coisas diferentes e chegam por caminhos diferentes. */
         fonte.onerror = function () {
             if (fonte.readyState === EventSource.CLOSED) {
-                clearInterval(relogio);
-                mostrarErro("A conexão caiu antes de o plano ficar pronto. Tente de novo.");
+                mostrarErro("A conexão caiu antes de o plano ficar pronto. Suas respostas continuam aqui.");
             }
         };
     }

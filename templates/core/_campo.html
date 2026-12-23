@@ -1,0 +1,15 @@
+{% comment %}
+Um campo de formulário do Django no desenho do Dojo: rótulo em cima, ajuda e
+erro embaixo, borda vinho quando há erro.
+
+A ajuda da senha nova do Django é uma lista em HTML com as quatro regras dos
+validadores; a frase curta diz o que elas exigem na prática, e o erro de cada
+uma continua chegando por extenso quando acontece.
+{% endcomment %}
+<div class="cp{% if campo.errors %} ruim{% endif %}">
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {{ campo }}
+    {% if campo.name == "new_password1" or campo.name == "password1" %}<small>Pelo menos 8 caracteres, e não só números.</small>
+    {% elif campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+    {% for erro in campo.errors %}<small class="er">{{ erro }}</small>{% endfor %}
+</div>

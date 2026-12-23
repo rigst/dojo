@@ -151,9 +151,11 @@ def excluir(request, pk):
     projeto = obter_do_usuario(Projeto, request.user, pk=pk)
 
     if request.method == "POST":
-        if request.POST.get("confirmacao") != projeto.titulo:
-            messages.error(request, "Digite o título do projeto para confirmar.")
-            return redirect("projeto_excluir", pk=projeto.pk)
+        digitado = request.POST.get("confirmacao", "")
+        if digitado != projeto.titulo:
+            # O erro fica junto do campo, com o que foi digitado ainda nele.
+            contexto = {"projeto": projeto, "digitado": digitado, "erro": "O título não confere."}
+            return render(request, "projetos/excluir.html", contexto)
 
         # Cascata: planos, etapas, passos, conversa e submissões vão junto.
         projeto.delete()
@@ -582,6 +584,10 @@ def passo_remover(request, pk):
         projeto_pk = passo.projeto.pk
         passo.delete()
         normalizar_fila(plano)
+        # Vindo do "Desfazer" da tela (ver static/js/plano_editar.js), o aviso
+        # já foi mostrado lá; um segundo, na próxima página, seria repetido.
+        if request.headers.get("X-Dojo-Em-Segundo-Plano"):
+            return HttpResponse(status=204)
         messages.success(request, "Passo removido.")
         return redirect("plano_editar", pk=projeto_pk)
 

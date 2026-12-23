@@ -1,90 +1,70 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static enso %}
 
-{% block title %}Montando o plano{% endblock %}
+{% block title %}{% if plano_atual %}Refazer o plano{% else %}Montar o plano{% endif %}{% endblock %}
 
 {% block content %}
-<div class="page page--leitura">
+<div class="nv cur" data-planejar
+     data-stream="{% url 'projeto_planejar_stream' projeto.pk %}"
+     data-briefing="{% url 'projeto_briefing_stream' projeto.pk %}"
+     {% if gerando %}data-gerando="1" data-briefing-pendente="{{ briefing_pendente }}"{% endif %}>
+    {% if plano_atual %}
+    <a class="back" href="{{ projeto.get_absolute_url }}">{% include "core/_ico.html" with ico="volta" %}{{ projeto.titulo }}</a>
+    {% endif %}
+    <h1>{% if plano_atual %}Refazer o plano{% else %}Montar o plano{% endif %}</h1>
+    <p class="sub">
+        {% if plano_atual %}
+        O mentor monta um plano novo a partir do objetivo. O atual (versão {{ plano_atual.versao }}) fica guardado, mas sai da frente, e os passos já concluídos não vão para o novo.
+        {% else %}
+        O mentor lê o objetivo e as tecnologias e divide o projeto em etapas e passos. Leva um ou dois minutos.
+        {% endif %}
+    </p>
+
     {% comment %}
-    O texto anterior dizia "o mentor está lendo o objetivo" ANTES de qualquer
-    clique: a tela afirmava estar trabalhando enquanto esperava por você. Agora
-    o título é um convite, e a promessa de espera só aparece depois de começar.
+    O briefing entra aqui, e não numa tela antes: perguntar o que falta e gerar
+    o plano são a mesma espera. As perguntas chegam do mentor ao abrir a tela;
+    se essa chamada falhar, resta o botão liberado direto.
+
+    Se uma geração já está em curso (`gerando`), inclusive porque a pessoa
+    recarregou a página no meio dela, este bloco nem vem: as perguntas já foram
+    respondidas uma vez. A tela pula direto para a espera.
     {% endcomment %}
-    <div class="page-head">
-        <span class="ds-kicker">{{ projeto.titulo }}</span>
-        <h1 class="ds-h1">{% if plano_atual %}Refazer o plano{% else %}Montar o plano{% endif %}</h1>
-        <p class="page-sub">
-            {% if plano_atual %}
-            O mentor vai montar um plano novo a partir do que você escrever aqui.
-            O atual (versão {{ plano_atual.versao }}) fica guardado, mas sai da
-            frente. Os passos já concluídos não são levados para o novo.
-            {% else %}
-            O mentor lê o objetivo e a stack e divide o projeto em etapas e
-            passos. Leva um ou dois minutos, e você acompanha por aqui.
-            {% endif %}
-        </p>
+    {% if not gerando %}
+    <p class="er" role="alert" data-erro{% if not erro_geracao %} hidden{% endif %}>{{ erro_geracao }}</p>
+
+    <div data-briefing-campo>
+        <p class="sub" data-briefing-espera>O mentor está vendo o que falta perguntar…</p>
+        <div data-briefing-perguntas hidden></div>
+        <div class="cp">
+            <label for="briefing">Algo mais que ele deva saber? (opcional)</label>
+            <textarea id="briefing" rows="3" placeholder="Ex.: já sei SQL, nunca usei ORM. Quero que rode em Docker desde o começo."></textarea>
+        </div>
     </div>
 
-    <section class="ds-card" data-planejar
-             data-stream="{% url 'projeto_planejar_stream' projeto.pk %}"
-             data-briefing="{% url 'projeto_briefing_stream' projeto.pk %}"
-             {% if gerando %}data-gerando="1" data-briefing-pendente="{{ briefing_pendente }}"{% endif %}>
-        {% comment %}
-        O briefing entra aqui, e não numa tela antes: perguntar o que falta e
-        gerar o plano são a mesma espera, e separá-las em dois passos só
-        adiciona um clique entre a pessoa e o plano.
-
-        As perguntas são geradas pelo mentor ao abrir a tela. Se essa chamada
-        falhar, resta o botão liberado direto. O briefing é um extra, e não
-        pode impedir alguém de planejar.
-
-        Se uma geração já está em curso (`gerando`), inclusive porque a pessoa
-        recarregou a página no meio dela, este bloco todo fica escondido: as
-        perguntas já foram respondidas uma vez, e não têm por que aparecer de
-        novo. A tela pula direto para a espera logo abaixo.
-        {% endcomment %}
-        {% if not gerando %}
-        <div class="briefing" data-briefing-campo>
-            <div class="briefing-espera" data-briefing-espera>
-                <p class="ds-muted">O mentor está vendo o que falta perguntar…</p>
-                <div class="ds-progress"><span class="ds-progress-fill espera-barra"></span></div>
-            </div>
-
-            <div class="briefing-perguntas" data-briefing-perguntas hidden></div>
-
-            <div class="campo">
-                <label for="briefing">Algo mais que ele deva saber? (opcional)</label>
-                <textarea id="briefing" rows="3" placeholder="Ex.: já sei SQL, nunca usei ORM. Quero que rode em Docker desde o começo."></textarea>
-                <span class="campo-ajuda">Restrições, o que você já domina, o que quer evitar.</span>
-            </div>
-        </div>
-
-        <div class="form-actions" data-briefing-acoes>
-            {% if plano_atual %}
-            <a class="ds-btn ds-btn--discreto" href="{{ projeto.get_absolute_url }}">Cancelar</a>
-            {% endif %}
-            {% comment %}
-            Começa travado: só libera quando as perguntas chegarem (ou
-            desistirem de chegar). Clicar antes disso manda um briefing pela
-            metade, e o plano sai pior sem a pessoa saber por quê.
-            {% endcomment %}
-            <button type="button" class="ds-btn ds-btn--solid" data-gerar disabled>
-                {% if plano_atual %}Refazer o plano{% else %}Gerar o plano{% endif %}
-            </button>
-        </div>
-
-        <p class="auth-erro {% if not erro_geracao %}ds-oculto{% endif %}" data-erro {% if not erro_geracao %}hidden{% endif %}>{{ erro_geracao }}</p>
+    <div class="ft" data-briefing-acoes>
+        {% if plano_atual %}
+        <a class="back" href="{{ projeto.get_absolute_url }}">{% include "core/_ico.html" with ico="volta" %}Voltar</a>
         {% endif %}
+        {% comment %}
+        Começa travado: só libera quando as perguntas chegarem (ou desistirem
+        de chegar). Clicar antes manda um briefing pela metade.
+        {% endcomment %}
+        <button type="button" class="btn" data-gerar disabled>{% if erro_geracao %}Tentar de novo{% elif plano_atual %}Refazer o plano{% else %}Gerar o plano{% endif %}</button>
+    </div>
+    {% endif %}
 
-        <div class="espera {% if not gerando %}ds-oculto{% endif %}" data-espera {% if not gerando %}hidden{% endif %}>
-            <p class="espera-estado" role="status" aria-live="polite" data-estado>Conversando com o mentor…</p>
-            <div class="ds-progress"><span class="ds-progress-fill espera-barra"></span></div>
-            <p class="ds-muted" data-decorrido></p>
+    <div class="espera" data-espera{% if not gerando %} hidden{% endif %}>
+        <div class="gira">{% anel_fixo 240 0 0 .3 %}</div>
+        <div role="status" aria-live="polite">
+            <h2 data-estado>Montando as etapas</h2>
+            <p class="sub">Pode deixar esta aba aberta e voltar depois.</p>
+            <p class="mono" data-decorrido></p>
         </div>
-    </section>
+    </div>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
+<script src="{% static 'js/espera.js' %}" nonce="{{ request.csp_nonce }}"></script>
 <script src="{% static 'js/planejar.js' %}" nonce="{{ request.csp_nonce }}"></script>
 {% endblock %}

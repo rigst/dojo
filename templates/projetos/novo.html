@@ -4,22 +4,20 @@
 {% block title %}Novo projeto{% endblock %}
 
 {% block content %}
-<div class="page page--leitura">
-    <div class="page-head">
-        <span class="ds-kicker">Novo projeto</span>
-        <h1 class="ds-h1">O que você vai construir?</h1>
-        <p class="page-sub">O plano sai do que você escrever aqui. Seja concreto: o que o programa faz, para quem e o que precisa estar pronto para você considerar terminado.</p>
+<form method="post" class="nv">
+    {% csrf_token %}
+    <h1>O que você vai construir?</h1>
+    <p class="sub">Diga o que o programa faz, para quem, e o que precisa estar pronto para você considerar terminado.</p>
+
+    {% include "projetos/_form_projeto.html" %}
+
+    <div class="ft">
+        <a class="back" href="{% url 'painel' %}">{% include "core/_ico.html" with ico="volta" %}Voltar</a>
+        <button type="submit" class="btn">Criar e planejar</button>
     </div>
+</form>
+{% endblock %}
 
-    <form method="post" class="form-campos form-novo">
-        {% csrf_token %}
-
-        {% include "projetos/_form_projeto.html" %}
-
-        <div class="form-actions">
-            <a class="ds-btn ds-btn--discreto" href="{% url 'painel' %}">Cancelar</a>
-            <button type="submit" class="ds-btn ds-btn--solid">Criar e planejar</button>
-        </div>
-    </form>
-</div>
+{% block extra_scripts %}
+<script src="{% static 'js/tecnologias.js' %}" nonce="{{ request.csp_nonce }}"></script>
 {% endblock %}

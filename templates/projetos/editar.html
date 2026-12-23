@@ -1,45 +1,42 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Editar {{ projeto.titulo }}{% endblock %}
 
 {% block content %}
-<div class="page page--leitura">
-    <div class="page-head">
-        <span class="ds-kicker"><a href="{{ projeto.get_absolute_url }}">{{ projeto.titulo }}</a></span>
-        <h1 class="ds-h1">Editar o projeto</h1>
-        <p class="page-sub">Mudar o objetivo aqui não regera o plano. Quando quiser um roteiro novo a partir do texto corrigido, use “Refazer o plano” — que também escolhe o título e o subtítulo de novo.</p>
-    </div>
-
-    <form method="post" class="form-campos form-novo">
+<div class="nv">
+    <form method="post">
         {% csrf_token %}
+        <h1>Editar o projeto</h1>
+        <p class="sub">Mudar o objetivo aqui não refaz o plano. Para um roteiro novo a partir do texto corrigido, use “Refazer o plano”, que também escolhe o título de novo.</p>
+
         {% include "projetos/_form_projeto.html" %}
 
-        <div class="form-actions">
-            <a class="ds-btn ds-btn--discreto" href="{{ projeto.get_absolute_url }}">Cancelar</a>
-            <button type="submit" class="ds-btn ds-btn--solid">Salvar</button>
+        <div class="ft">
+            <a class="back" href="{{ projeto.get_absolute_url }}">{% include "core/_ico.html" with ico="volta" %}Voltar</a>
+            <button type="submit" class="btn">Salvar alterações</button>
         </div>
     </form>
 
-    <section class="ds-card">
-        <h2 class="secao-titulo">Tirar da frente</h2>
-        <div class="acoes-perigo">
-            <form method="post" action="{% url 'projeto_arquivar' projeto.pk %}">
-                {% csrf_token %}
-                <div>
-                    <strong>{% if projeto.status == "arquivado" %}Desarquivar{% else %}Arquivar{% endif %}</strong>
-                    <p class="ds-muted">{% if projeto.status == "arquivado" %}Volta para o painel.{% else %}Sai do painel e continua guardado. Dá para voltar atrás.{% endif %}</p>
-                </div>
-                <button type="submit" class="ds-btn">{% if projeto.status == "arquivado" %}Desarquivar{% else %}Arquivar{% endif %}</button>
-            </form>
-
-            <div class="acao-perigo">
-                <div>
-                    <strong>Excluir</strong>
-                    <p class="ds-muted">Apaga o projeto, os planos, os passos, as notas e a conversa. Não dá para desfazer.</p>
-                </div>
-                <a class="ds-btn ds-btn--perigo" href="{% url 'projeto_excluir' projeto.pk %}">Excluir…</a>
-            </div>
+    <div class="zona">
+        <form method="post" action="{% url 'projeto_arquivar' projeto.pk %}">
+            {% csrf_token %}
+            {% if projeto.status == "arquivado" %}
+            <div><b>Desarquivar</b><p>Volta para o painel.</p></div>
+            <button type="submit" class="btn2">Desarquivar projeto</button>
+            {% else %}
+            <div><b>Arquivar</b><p>Sai do painel e continua guardado. Dá para voltar atrás.</p></div>
+            <button type="submit" class="btn2">Arquivar projeto</button>
+            {% endif %}
+        </form>
+        <div>
+            <div><b>Excluir</b><p>Apaga o projeto, os planos, os passos e a conversa. Não dá para desfazer.</p></div>
+            <a class="btn3" href="{% url 'projeto_excluir' projeto.pk %}">Excluir projeto</a>
         </div>
-    </section>
+    </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/tecnologias.js' %}" nonce="{{ request.csp_nonce }}"></script>
 {% endblock %}

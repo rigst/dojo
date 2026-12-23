@@ -1,85 +1,80 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Editar o plano · {{ projeto.titulo }}{% endblock %}
+{% block body_class %}plano{% endblock %}
 
 {% block content %}
-<div class="page">
-    <div class="page-head page-head--row">
-        <div>
-            <span class="ds-kicker"><a href="{{ projeto.get_absolute_url }}">{{ projeto.titulo }}</a></span>
-            <h1 class="ds-h1">Editar o plano</h1>
-            <p class="page-sub">Corrija o que o mentor errou sem jogar fora o que ele acertou. Passos concluídos continuam concluídos; a numeração se recompõe sozinha quando você move ou remove algo.</p>
+<div class="topo-volta"><a class="back" href="{{ projeto.get_absolute_url }}">{% include "core/_ico.html" with ico="volta" %}{{ projeto.titulo }}</a></div>
+<div class="head">
+    <div>
+        <h1>Editar o plano</h1>
+        <p class="sub">Corrija o que o mentor errou sem jogar fora o que ele acertou. A numeração se recompõe sozinha.</p>
+    </div>
+    <a class="btn" href="{{ projeto.get_absolute_url }}">Concluir edição</a>
+</div>
+
+{% for etapa in etapas %}
+<section class="et" data-etapa="{{ etapa.ordem }}">
+    <form method="post" action="{% url 'etapa_editar' etapa.pk %}" class="etapa">
+        {% csrf_token %}
+        <div class="cp">
+            <label for="etapa-{{ etapa.pk }}-titulo">Etapa {{ etapa.ordem }}</label>
+            <input id="etapa-{{ etapa.pk }}-titulo" class="t" name="titulo" value="{{ etapa.titulo }}">
         </div>
-        <div class="page-head-actions">
-            <a class="ds-btn ds-btn--solid" href="{{ projeto.get_absolute_url }}">Concluir edição</a>
+        <div class="cp">
+            <label for="etapa-{{ etapa.pk }}-objetivo">O que ela entrega</label>
+            <input id="etapa-{{ etapa.pk }}-objetivo" name="objetivo" value="{{ etapa.objetivo }}">
+        </div>
+        <button type="submit" class="btn2">Salvar etapa</button>
+    </form>
+
+    {% for passo in etapa.passos.all %}
+    {% with n=passo.criterios_aceite|length %}
+    <div class="ed" data-passo-linha>
+        <span class="mono" data-numero>{{ passo.numero }}</span>
+        <div>
+            <b>{{ passo.titulo }}</b>
+            <p>{{ n }} critério{{ n|pluralize }}{% if passo.status == "concluido" %}, concluído{% endif %}</p>
+        </div>
+        <div class="ic">
+            <form method="post" action="{% url 'passo_mover' passo.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="direcao" value="cima">
+                <button type="submit" aria-label="Mover para cima" data-mover="cima"{% if forloop.first %} disabled{% endif %}>{% include "core/_ico.html" with ico="cima" %}</button>
+            </form>
+            <form method="post" action="{% url 'passo_mover' passo.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="direcao" value="baixo">
+                <button type="submit" aria-label="Mover para baixo" data-mover="baixo"{% if forloop.last %} disabled{% endif %}>{% include "core/_ico.html" with ico="baixo" %}</button>
+            </form>
+            <a href="{% url 'passo_editar' passo.pk %}" aria-label="Editar o passo">{% include "core/_ico.html" with ico="editar" %}</a>
+            {% comment %}
+            A lixeira não pergunta: o aviso de baixo traz "Desfazer" por uns 8
+            segundos (ver static/js/plano_editar.js). Passo já concluído é
+            trabalho feito, e esse pede confirmação antes.
+            {% endcomment %}
+            <form method="post" action="{% url 'passo_remover' passo.pk %}" data-remover>
+                {% csrf_token %}
+                <button type="submit" aria-label="Remover o passo"{% if passo.status == "concluido" %} data-confirmar="Remover “{{ passo.titulo }}”? Ele já foi concluído."{% endif %}>{% include "core/_ico.html" with ico="excluir" %}</button>
+            </form>
         </div>
     </div>
-
-    {% for etapa in etapas %}
-    <section class="ds-card etapa-edicao">
-        <form method="post" action="{% url 'etapa_editar' etapa.pk %}" class="etapa-forma">
-            {% csrf_token %}
-            <span class="passo-num num">{{ etapa.ordem }}</span>
-            <div class="etapa-campos">
-                <label class="ds-so-leitor" for="etapa-{{ etapa.pk }}-titulo">Título da etapa</label>
-                <input id="etapa-{{ etapa.pk }}-titulo" name="titulo" value="{{ etapa.titulo }}" class="entrada-titulo">
-                <label class="ds-so-leitor" for="etapa-{{ etapa.pk }}-objetivo">Objetivo da etapa</label>
-                <input id="etapa-{{ etapa.pk }}-objetivo" name="objetivo" value="{{ etapa.objetivo }}"
-                       placeholder="O que esta etapa entrega">
-            </div>
-            <button type="submit" class="ds-btn ds-btn--discreto">Salvar etapa</button>
-        </form>
-
-        <ul class="passos-edicao">
-            {% for passo in etapa.passos.all %}
-            <li class="passo-edicao">
-                <span class="passo-num num">{{ passo.numero }}</span>
-                <div class="passo-edicao-corpo">
-                    <strong>{{ passo.titulo }}</strong>
-                    <span class="ds-muted">{{ passo.o_que_fazer|truncatechars:90 }}</span>
-                    <span class="passo-edicao-meta">
-                        {{ passo.criterios_aceite|length }} critério(s)
-                        {% if passo.status == "concluido" %}· concluído{% endif %}
-                    </span>
-                </div>
-
-                <div class="passo-edicao-acoes">
-                    <form method="post" action="{% url 'passo_mover' passo.pk %}">
-                        {% csrf_token %}
-                        <input type="hidden" name="direcao" value="cima">
-                        <button class="linha-ico" type="submit" aria-label="Mover para cima"
-                                {% if forloop.first %}disabled{% endif %}>
-                            {% include "core/_ico.html" with ico="cima" %}
-                        </button>
-                    </form>
-                    <form method="post" action="{% url 'passo_mover' passo.pk %}">
-                        {% csrf_token %}
-                        <input type="hidden" name="direcao" value="baixo">
-                        <button class="linha-ico" type="submit" aria-label="Mover para baixo"
-                                {% if forloop.last %}disabled{% endif %}>
-                            {% include "core/_ico.html" with ico="baixo" %}
-                        </button>
-                    </form>
-                    <a class="linha-ico" href="{% url 'passo_editar' passo.pk %}" aria-label="Editar o passo">
-                        {% include "core/_ico.html" with ico="editar" %}
-                    </a>
-                    <form method="post" action="{% url 'passo_remover' passo.pk %}">
-                        {% csrf_token %}
-                        <button class="linha-ico linha-ico--perigo" type="submit" aria-label="Remover o passo"
-                                data-confirmar="Remover “{{ passo.titulo }}”? Não dá para desfazer.">
-                            {% include "core/_ico.html" with ico="excluir" %}
-                        </button>
-                    </form>
-                </div>
-            </li>
-            {% endfor %}
-        </ul>
-
-        <a class="ds-btn ds-btn--discreto" href="{% url 'passo_novo' etapa.pk %}">
-            {% include "core/_ico.html" with ico="novo" %}
-            <span>Adicionar passo nesta etapa</span>
-        </a>
-    </section>
+    {% endwith %}
     {% endfor %}
-</div>
+    <a class="lk alvo" href="{% url 'passo_novo' etapa.pk %}">Adicionar passo nesta etapa</a>
+</section>
+{% endfor %}
+
+<template data-aviso-remover>
+    <div class="aviso">
+        <span data-texto></span>
+        <button type="button" class="desfaz" data-desfazer>Desfazer</button>
+        <button type="button" class="fecha" aria-label="Dispensar aviso">{% include "core/_ico.html" with ico="fechar" %}</button>
+    </div>
+</template>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/plano_editar.js' %}" nonce="{{ request.csp_nonce }}"></script>
 {% endblock %}
