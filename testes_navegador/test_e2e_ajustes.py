@@ -155,3 +155,51 @@ def test_objetivo_cresce_tambem_sem_field_sizing(autenticado, servidor):
         == "fixed"
     )
     _conferir_que_cresce(pagina)
+
+
+ULTIMA_RESPOSTA = ".fluxo .ele:last-child .prosa"
+
+
+def _resposta_ao_vivo_e_recarregada(pagina):
+    """Espera o stream terminar e devolve o HTML da resposta antes e depois do F5."""
+    pagina.wait_for_selector(".fluxo .ele:last-child:not(.escrevendo) .prosa em", timeout=60000)
+    ao_vivo = pagina.inner_html(ULTIMA_RESPOSTA)
+    texto_fora_do_codigo = pagina.locator(ULTIMA_RESPOSTA).evaluate(
+        """(el) => {
+            const copia = el.cloneNode(true);
+            copia.querySelectorAll("code").forEach((c) => c.remove());
+            return copia.textContent;
+        }"""
+    )
+    pagina.reload()
+    pagina.wait_for_selector(ULTIMA_RESPOSTA + " em", state="attached")
+    return ao_vivo, pagina.inner_html(ULTIMA_RESPOSTA), texto_fora_do_codigo
+
+
+def _conferir_igual(ao_vivo, recarregada, texto_fora_do_codigo):
+    assert ao_vivo == recarregada
+    assert "<em>antes</em>" in ao_vivo
+    assert "<code>*args</code>" in ao_vivo
+    assert "def criar(*campos, **opcoes):" in ao_vivo
+    assert "<li>" in ao_vivo
+    # Fora de código, nenhum asterisco do markdown sobrou na tela.
+    assert "*" not in texto_fora_do_codigo
+
+
+def test_conversa_do_projeto_mostra_ao_vivo_o_mesmo_que_no_f5(autenticado, servidor):
+    pagina = autenticado
+    abrir_encurtador(pagina, servidor)
+    pagina.goto(pagina.url + "chat/")
+    pagina.fill("[data-pergunta]", "Por que olhar a migration antes?")
+    pagina.press("[data-pergunta]", "Enter")
+    _conferir_igual(*_resposta_ao_vivo_e_recarregada(pagina))
+
+
+def test_conversa_do_passo_mostra_ao_vivo_o_mesmo_que_no_f5(autenticado, servidor):
+    pagina = autenticado
+    abrir_encurtador(pagina, servidor)
+    pagina.click("text=Ambiente virtual e primeira rota")
+    pagina.fill("#pergunta-rapida", "Por que preciso de ambiente virtual?")
+    pagina.click("[data-perguntar] button[type=submit]")
+    ao_vivo, recarregada, fora = _resposta_ao_vivo_e_recarregada(pagina)
+    _conferir_igual(ao_vivo, recarregada, fora)
