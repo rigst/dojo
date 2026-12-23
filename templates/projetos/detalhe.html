@@ -47,11 +47,13 @@
             <a class="st" href="{{ passo.get_absolute_url }}"><span class="mono">{{ passo.numero }}</span><span>{{ passo.titulo }}</span></a>
             {% endif %}
             {% endfor %}
-            {% if not etapa.passos_prontos %}
+            {% if not etapa.passos_prontos and etapa.pk == atual.etapa_id %}
             {% comment %}
             Etapa gerada aos poucos (ver projetos/servicos.py:etapa_pendente): o
             mentor só cria o passo seguinte quando o aluno chega nele. Sem esta
-            linha, a etapa parecia ter menos passos do que vai ter.
+            linha, a etapa parecia ter menos passos do que vai ter. Só na etapa
+            da vez: nas futuras, que ainda nem têm passo, ela se repetia igual
+            embaixo de cada uma e dizia uma coisa óbvia.
             {% endcomment %}
             <div class="st"><span class="mono">…</span><span>O mentor prepara o próximo passo quando você chegar nele</span></div>
             {% endif %}
