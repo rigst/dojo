@@ -121,46 +121,29 @@ ainda não tem.
 
 ## Identidade
 
-A direção visual sai das duas obras que o app usa: o bambu de Hokusai e a
-paisagem de Sesshū. Nanquim sobre papel, e é isso que a interface é, não uma
-interface "inspirada" neles.
+Tinta sobre papel, com um círculo de pincel (ensō) que se completa conforme o
+projeto avança. O logo é um ensō que só fecha quando o gesto termina; na tela do
+projeto e no painel ele vira o progresso, e é a única peça forte de cada tela.
 
 | | |
 |---|---|
-| **sumi** 墨 | a tinta. Texto e botão principal: no vocabulário original, tinta é tinta, e o botão cheio é preto sobre papel. |
-| **washi** 和紙 | o papel. Off-white frio, levemente esverdeado, com a fibra visível por uma textura de ruído em SVG. Não é creme. |
-| **shu** 朱 | o vermelhão do carimbo. Aprovação e agora: o selo, o passo em curso, o item ativo na lateral, o anel de foco. Nunca preenche área. |
-| **ai** 藍 | o índigo. Explicação: a voz do mentor no chat e a camada de teoria (“por que é assim”). Shu e ai são o par clássico do artesanato japonês, o selo vermelho e o pano de índigo, e aqui dividem a tela por significado: o que foi aprovado e o que foi explicado. |
-| **rokushō** 緑青 | o verdete do bronze. Critério cumprido. |
+| **tinta** | o que já foi feito, o texto e a seleção. |
+| **vermelhão** 朱 | o que fazer agora: o botão principal, o passo de agora e o selo 済. No máximo um botão vermelho por tela. |
+| **índigo** 藍 | o mentor, e nada mais. |
+| **vinho** | erro, sempre com texto junto, para não ser lido como vermelhão. |
 
-O movimento é um gesto só, repetido: tinta sendo depositada. O ensō da marca se
-desenha ao carregar (entra carregado, corre, sai seco), os blocos da folha
-assentam em cascata curta, a régua de cada seção é puxada, e o traço do passo em
-curso pulsa devagar. Nada pisca, nada desliza de lado. Sob `prefers-reduced-motion`
-as durações zeram e os laços são desligados, e como todo quadro final é o estado
-visível, a tela nunca fica em branco se a animação não rodar.
+O círculo é dividido por **etapa**, que é fixa desde o plano inicial, e não por
+passo, que nasce aos poucos. Dentro da fatia de uma etapa, o passo q termina em
+q ÷ (q + 1), e o último passo de uma etapa fechada termina em 1. É isso que
+impede o círculo de voltar quando o mentor adianta um passo ou alguém insere um
+passo no plano; a conta está em `projetos/enso.py` e a prova, em
+`projetos/tests_enso.py`. Pelo mesmo motivo os textos dizem "Etapa 2 de 3,
+passo 2.1", nunca "passo 3 de 7".
 
-Tipografia: **Zen Old Mincho** (só em título, e pouco), **Zen Kaku Gothic New**
-(texto) e **M PLUS 1 Code** (rótulo, número, código). As três são famílias
-japonesas com latim próprio. O latim delas herda a proporção do desenho dos
-kana, que é o que dá o sotaque sem precisar de nenhum ornamento por cima.
-
-Espaçamento: tudo sai de um módulo de 8px, como na carpintaria japonesa, em que
-o 間 (ken) dimensiona o tatame, o vão entre pilares e o cômodo inteiro. São oito
-degraus (`--ma-1` a `--ma-8`, de 4px a 72px) e nenhum valor solto: antes da
-escala a folha usava 41 medidas diferentes de espaçamento, todas fazendo o mesmo
-trabalho e nenhuma concordando com a outra. Escolher espaçamento agora é
-escolher o degrau.
-
-Corpo em 16px com entrelinha 1,75, e um piso: **nada de texto abaixo de 12px**,
-e 12px só para rótulo em maiúscula. O piso é mais alto do que a web costuma usar
-porque a M PLUS 1 Code tem altura-x baixa. A mesma medida em mono parece menor
-do que em sans, e é justamente o mono que carrega os rótulos de campo aqui.
-
-**A assinatura é o carimbo.** Passo aprovado recebe 済 ("encerrado") em
-vermelhão, torto como carimbo de verdade sai. É a única cor da interface, e ela
-aparece onde significa exatamente o que significa. Em japonês, aprovar é
-estampar. O resto ser sumi e papel é o que faz o carimbo ser um acontecimento.
+Tipografia: **Zen Old Mincho** só em título e no selo, **Mona Sans** no texto e
+**Geist Mono** em número e código. Nada abaixo de 16px, todo controle com 48px
+de altura. O tema escuro troca só as variáveis de cor de `static/css/dojo.css`.
+Com `prefers-reduced-motion`, nada se move.
 
 ## Onde as coisas estão
 
@@ -307,6 +290,6 @@ em [docs/LICENCAS-TERCEIROS.md](docs/LICENCAS-TERCEIROS.md), regenerável com:
 ./venv/bin/python scripts/licencas_terceiros.py
 ```
 
-As fontes em `static/fonts/` (Zen Old Mincho, Zen Kaku Gothic New, M PLUS 1 Code,
-vendorizadas do Google Fonts — sem CDN, para não vazar o IP de quem visita) usam a
+As fontes em `static/fonts/` (Zen Old Mincho, Mona Sans e Geist Mono,
+vendorizadas do Google Fonts, sem CDN, para não vazar o IP de quem visita) usam a
 SIL Open Font License 1.1 (`OFL.txt` junto aos arquivos).
