@@ -1,186 +1,145 @@
 {% extends "base.html" %}
-{% load static prosa %}
+{% load static prosa enso %}
 
 {% block title %}{{ passo.titulo }}{% endblock %}
-
-{% comment %}
-No desktop o chat mora fixo na coluna da direita, da barra de topo ao pé da
-janela. Quem carrega o respiro vertical da tela, para o sticky alcançar as duas
-pontas da rolagem, é a coluna de leitura, e não o `.app-main` (ver dojo.css).
-{% endcomment %}
-{% block body_class %}tela-passo{% endblock %}
+{% block body_class %}tem-barra{% endblock %}
 
 {% block content %}
-<div class="passo-tela" data-passo-tela
+{% with s=plano|situacao total=passo.criterios_aceite|length %}
+<div class="ps" data-passo-tela
      {% if anterior %}data-anterior="{{ anterior.get_absolute_url }}"{% endif %}
-     {% if proximo and proximo.status != "bloqueado" %}data-proximo="{{ proximo.get_absolute_url }}"{% endif %}>
-    <article class="passo-doc">
-
-        <header class="passo-cabeca">
-            <span class="ds-kicker">
-                <a href="{{ projeto.get_absolute_url }}">{{ projeto.titulo }}</a>
-                · passo <span class="num">{{ passo.posicao }}</span> de <span class="num">{{ passo.total_no_plano }}</span>
-            </span>
-            <h1 class="ds-h2">
-                {{ passo.titulo }}
-                {% if passo.status == "concluido" %}{% include "core/_selo.html" with rotulo="Passo concluído" %}{% endif %}
-            </h1>
-            {% if passo.estimativa_min %}
-            <p class="passo-meta"><span class="num">{{ passo.estimativa_min }}</span> min de trabalho, mais ou menos</p>
-            {% endif %}
-        </header>
+     {% if proximo and proximo.status != "bloqueado" %}data-proximo="{{ proximo.get_absolute_url }}"{% endif %}
+     {% if pre_gerar_url %}data-pre-gerar="{{ pre_gerar_url }}"{% endif %}>
+    <article>
+        <a class="back" href="{{ projeto.get_absolute_url }}">{% include "core/_ico.html" with ico="volta" %}{{ projeto.titulo }}</a>
+        <h1>{{ passo.titulo }}</h1>
+        <p class="meta">Etapa {{ passo.etapa.ordem }} de {{ s.total_etapas }}, passo {{ passo.numero }}.{% if passo.estimativa_min %} Uns {{ passo.estimativa_min }} minutos de trabalho.{% endif %}</p>
 
         {% comment %}
-        As três camadas em lista de definição, com o rótulo na margem: elas são
-        uma coisa só, lida em ordem, e não três seções independentes. Antes cada
-        uma vinha com título e régua próprios, e a página virava uma pilha de
-        blocos de mesmo peso onde nada guiava a leitura.
+        As três camadas, lidas em ordem: a tarefa em destaque, depois o caminho
+        e o motivo. Um passo sem o "por quê" vira tutorial.
         {% endcomment %}
-        <dl class="camadas">
-            <div class="camada camada--fazer">
-                <dt>O que fazer</dt>
-                <dd class="prosa camada-lead">{{ passo.o_que_fazer|prosa }}</dd>
-            </div>
-            <div class="camada camada--como">
-                <dt>Como fazer</dt>
-                {% comment %}
-                Quando o mentor descreve uma sequência em lista, cada item vira
-                marcável, do mesmo jeito que "Você terminou quando": conferir o
-                que já foi feito no meio do trabalho, não só no final. A marca
-                é só do navegador (ver static/js/como-fazer.js), o servidor não
-                sabe disso.
-                {% endcomment %}
-                <dd class="prosa" data-como-fazer data-passo="{{ passo.pk }}">{{ passo.como_fazer|prosa }}</dd>
-            </div>
-            <div class="camada camada--teoria">
-                <dt>Por que é assim</dt>
-                <dd class="prosa">{{ passo.teoria|prosa }}</dd>
-            </div>
-        </dl>
-
-        {% if passo.criterios_aceite or passo.armadilhas %}
-        <div class="passo-fichas">
-            {% if passo.criterios_aceite %}
-            <section class="ficha ficha--sucesso">
-                <h2 class="ficha-titulo">Você terminou quando</h2>
-                {% comment %}
-                Marcável, e não só leitura: são critérios que a pessoa confere
-                nela mesma, um a um, então precisa poder ir riscando. Fica
-                salvo no navegador (ver static/js/criterios.js) — não é
-                progresso do passo, é só a marcação de quem está conferindo.
-                {% endcomment %}
-                <ul class="criterios criterios--marcaveis" data-criterios data-passo="{{ passo.pk }}">
-                    {% for criterio in passo.criterios_aceite %}
-                    <li>
-                        <label class="criterio-item">
-                            <input type="checkbox" data-criterio="{{ forloop.counter0 }}">
-                            <span>{{ criterio|prosa_curta }}</span>
-                        </label>
-                    </li>
-                    {% endfor %}
-                </ul>
-            </section>
-            {% endif %}
-
-            {% if passo.armadilhas %}
-            <section class="ficha ficha--alerta">
-                <h2 class="ficha-titulo">Onde costuma dar errado</h2>
-                <ul class="criterios criterios--alerta">
-                    {% for armadilha in passo.armadilhas %}<li>{{ armadilha|prosa_curta }}</li>{% endfor %}
-                </ul>
-            </section>
-            {% endif %}
+        <div class="lead prosa">{{ passo.o_que_fazer|prosa }}</div>
+        {% if passo.como_fazer %}
+        <div class="bl">
+            <h2>Como fazer</h2>
+            {% comment %}
+            Quando o mentor descreve uma sequência em lista, cada item vira
+            marcável (ver static/js/como-fazer.js). A marca é só do navegador.
+            {% endcomment %}
+            <div class="prosa" data-como-fazer data-passo="{{ passo.pk }}">{{ passo.como_fazer|prosa }}</div>
+        </div>
+        {% endif %}
+        {% if passo.teoria %}
+        <div class="bl">
+            <h2>Por que é assim</h2>
+            <div class="prosa">{{ passo.teoria|prosa }}</div>
+        </div>
+        {% endif %}
+        {% if passo.armadilhas %}
+        <div class="bl">
+            <h2>Onde costuma dar errado</h2>
+            {% for armadilha in passo.armadilhas %}<p>{{ armadilha|prosa_curta }}</p>{% endfor %}
         </div>
         {% endif %}
 
         {% comment %}
-        Daqui para baixo é o que se FAZ, e não o que se lê. A moldura separa as
-        duas zonas: acima, a orientação; aqui, a única ação da tela.
-
-        Essa ação era mandar o código para revisão, e a revisão saiu: ela pedia
-        que a pessoa parasse, juntasse os arquivos e esperasse um veredito a
-        cada passo, e o custo disso em atrito era maior do que o que ela
-        acrescentava. Quem confere se o passo terminou é a lista "Você terminou
-        quando", ali em cima, e o chat ao lado para o que ficou em dúvida.
+        Ir e voltar entre passos sem passar pelo plano. O seguinte ainda
+        bloqueado aparece só como aviso, sem link.
         {% endcomment %}
-        <section class="passo-acao">
-            {% if passo.status == "concluido" %}
-            <h2 class="ficha-titulo">Passo concluído</h2>
-            <p class="ds-muted">Você já fechou este passo. Ele continua aqui para consulta.</p>
-            {% else %}
-            <h2 class="ficha-titulo">Terminou este passo?</h2>
-            <p class="ds-muted">Confira a lista de “você terminou quando” antes de fechar. Ficou dúvida no meio do caminho? O mentor está no chat, ao lado.</p>
-            <form method="post" action="{% url 'passo_concluir' passo.pk %}" class="passo-acao-barra">
-                {% csrf_token %}
-                <button type="submit" class="ds-btn ds-btn--solid">Concluir passo</button>
-            </form>
-            {% endif %}
-        </section>
-
-        {% comment %}
-        Ir e voltar entre passos sem passar pelo plano. Num app que é uma fila,
-        não ter o "seguinte" à mão obriga a subir, clicar no projeto e procurar
-        a linha certa a cada passo.
-        {% endcomment %}
-        <nav class="passo-fila" aria-label="Navegação entre passos">
+        <nav class="fila" aria-label="Entre passos">
             {% if anterior %}
-            <a class="passo-fila-link" href="{{ anterior.get_absolute_url }}" rel="prev"
-               title="Atalho: tecla K">
-                {% include "core/_ico.html" with ico="esquerda" %}
-                <span>
-                    <span class="ds-kicker">Anterior</span>
-                    <strong>{{ anterior.titulo }}</strong>
-                </span>
-            </a>
-            {% else %}<span></span>{% endif %}
-
+            <a href="{{ anterior.get_absolute_url }}" rel="prev" title="Atalho: tecla K"><span>Anterior</span><b>{{ anterior.titulo }}</b></a>
+            {% endif %}
             {% if proximo.status == "bloqueado" %}
-            <span class="passo-fila-link passo-fila-link--fim passo-fila-link--bloqueado">
-                <span>
-                    <span class="ds-kicker">Próximo</span>
-                    <strong>{{ proximo.titulo }}</strong>
-                    <span class="ds-muted">abre quando você concluir este</span>
-                </span>
-            </span>
+            <div><span>Próximo, abre quando você concluir este</span><b>{{ proximo.titulo }}</b></div>
             {% elif proximo %}
-            <a class="passo-fila-link passo-fila-link--fim" href="{{ proximo.get_absolute_url }}" rel="next"
-               title="Atalho: tecla J">
-                <span>
-                    <span class="ds-kicker">Próximo</span>
-                    <strong>{{ proximo.titulo }}</strong>
-                </span>
-                {% include "core/_ico.html" with ico="seta" %}
-            </a>
+            <a href="{{ proximo.get_absolute_url }}" rel="next" title="Atalho: tecla J"><span>Próximo</span><b>{{ proximo.titulo }}</b></a>
             {% endif %}
         </nav>
     </article>
 
-    {% include "mentoria/_chat.html" with projeto=projeto passo=passo %}
+    <div class="desk">
+        <div class="mini{% if not total %} sem-anel{% endif %}">
+            {% if total %}<span data-enso-criterios>{% anel_dos_criterios passo %}</span>
+            <b data-conferidos>{% if concluido %}{{ total }}{% else %}0{% endif %} de {{ total }} conferidos</b>
+            {% else %}<b>Passo {{ passo.numero }}</b>{% endif %}
+            <button type="button" class="lk alvo" data-ver-lista>Ver a lista</button>
+        </div>
 
-    {% comment %}
-    Só aparece no celular (CSS): ao lado do passo o chat já está na tela, mas
-    empilhado ele viraria uma segunda página inteira para rolar antes de
-    chegar nele. O botão abre o mesmo chat como um modal de tela cheia, com
-    rolagem própria, em vez disso.
-    {% endcomment %}
-    <button type="button" class="chat-abrir-movel" data-chat-abrir aria-label="Conversar com o mentor">
-        {% include "core/_ico.html" with ico="chat" %}
-    </button>
+        <div class="chk" data-criterios data-passo="{{ passo.pk }}" data-total="{{ total }}"{% if concluido %} data-concluido{% endif %}>
+            <div class="ct{% if not total %} sem-anel{% endif %}">
+                {% if total %}<div data-enso-criterios>{% anel_dos_criterios passo %}</div>{% endif %}
+                <div>
+                    <h2>Você terminou quando</h2>
+                    <p data-criterios-nota>{% if concluido %}Passo concluído. Ele continua aqui para consulta.{% elif total %}Marque conforme for testando.{% else %}Este passo não trouxe lista. Conclua quando o que ele pede estiver de pé.{% endif %}</p>
+                </div>
+            </div>
+            {% comment %}
+            Marcável, e não só leitura: a pessoa confere nela mesma, um a um. A
+            marca fica no navegador (ver static/js/criterios.js); não é
+            progresso do passo, é só a marcação de quem está conferindo.
+            {% endcomment %}
+            {% for criterio in passo.criterios_aceite %}
+            <label class="crit"><input type="checkbox" data-criterio="{{ forloop.counter0 }}"{% if concluido %} checked{% endif %}><span>{{ criterio|prosa_curta }}</span></label>
+            {% endfor %}
+            <div class="go">
+                {% if concluido %}
+                {% if proximo and proximo.status != "bloqueado" %}
+                <a class="btn" href="{{ proximo.get_absolute_url }}">Ir para o passo {{ proximo.numero }}</a>
+                {% else %}
+                <a class="btn2" href="{{ projeto.get_absolute_url }}">Ver o caminho</a>
+                {% endif %}
+                {% else %}
+                {% comment %}
+                Concluir antes de marcar tudo continua permitido: o botão só fica
+                vermelho quando a lista inteira foi conferida.
+                {% endcomment %}
+                <form method="post" action="{% url 'passo_concluir' passo.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="{% if total %}btn2{% else %}btn{% endif %}" data-concluir>Concluir o passo {{ passo.numero }}</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="ask">
+            <h2>Travou?</h2>
+            <p>O mentor explica o caminho, sem escrever o código por você.</p>
+            <form class="inp" data-perguntar>
+                <label class="so-leitor" for="pergunta-rapida">Sua pergunta</label>
+                <input id="pergunta-rapida" autocomplete="off" placeholder="O que travou?">
+                <button type="submit">Perguntar</button>
+            </form>
+            <div class="acts">
+                <button type="button" class="lk alvo" data-travado-rapido>Estou travado</button>
+                {% if mensagens %}<button type="button" class="lk alvo" data-abrir-conversa>Ver a conversa</button>{% endif %}
+            </div>
+        </div>
+
+        {% include "mentoria/_chat.html" with projeto=projeto passo=passo %}
+    </div>
 </div>
+
+{% comment %}
+Só aparece no celular (CSS). Lá a coluna do mentor não cabe ao lado do texto,
+então a barra fica presa embaixo e leva até ele; o botão de concluir continua
+depois da lista, onde a pessoa termina de conferir.
+{% endcomment %}
+<div class="bar{% if not total %} sem-anel{% endif %}">
+    {% if total %}<span data-enso-criterios>{% anel_dos_criterios passo %}</span>
+    <b data-conferidos>{% if concluido %}{{ total }}{% else %}0{% endif %} de {{ total }} conferidos</b>
+    {% else %}<b>Passo {{ passo.numero }}</b>{% endif %}
+    <button type="button" class="btn2" data-abrir-conversa>Perguntar</button>
+</div>
+
+{% estados_dos_criterios passo %}
+{% endwith %}
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/chat.js' %}" nonce="{{ request.csp_nonce }}"></script>
 <script src="{% static 'js/criterios.js' %}" nonce="{{ request.csp_nonce }}"></script>
 <script src="{% static 'js/como-fazer.js' %}" nonce="{{ request.csp_nonce }}"></script>
-{% if pre_gerar_url %}
-<script nonce="{{ request.csp_nonce }}">
-(function(){
-    fetch("{{ pre_gerar_url }}", {
-        method: "POST",
-        headers: {"X-CSRFToken": "{{ csrf_token }}"}
-    }).catch(function(){});
-})();
-</script>
-{% endif %}
+<script src="{% static 'js/chat.js' %}" nonce="{{ request.csp_nonce }}"></script>
+<script src="{% static 'js/passo.js' %}" nonce="{{ request.csp_nonce }}"></script>
 {% endblock %}

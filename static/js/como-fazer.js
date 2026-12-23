@@ -19,7 +19,7 @@
     var marcados = {};
     try {
         marcados = JSON.parse(localStorage.getItem(chave) || "{}");
-    } catch (e) {
+    } catch {
         marcados = {};
     }
 
@@ -47,7 +47,7 @@
             marcados[indice] = caixa.checked;
             try {
                 localStorage.setItem(chave, JSON.stringify(marcados));
-            } catch (e) {
+            } catch {
                 // Sem storage (aba privada, cota cheia): a marca some no
                 // recarregamento, mas continua funcionando na sessão atual.
             }

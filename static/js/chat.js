@@ -9,6 +9,9 @@
  *
  * 2. Nada aqui usa innerHTML. O texto vem de um modelo de linguagem; ele é
  *    inserido como nó de texto e a formatação leve é montada no DOM.
+ *
+ * `window.Dojo.perguntar` fica exposto para a tela do passo mandar a pergunta
+ * escrita na caixa "Travou?" (ver static/js/passo.js).
  */
 (function () {
     "use strict";
@@ -21,32 +24,26 @@
     var campo = caixa.querySelector("[data-pergunta]");
     var enviar = caixa.querySelector("[data-enviar]");
     var rodape = caixa.querySelector("[data-rodape]");
+    var DICA = rodape ? rodape.textContent : "";
     var fonte = null;
 
     function rolarParaOFim() {
         fluxo.scrollTop = fluxo.scrollHeight;
     }
 
-    function bolha(classe) {
+    function novo(classe, texto) {
         var el = document.createElement("div");
-        /* `msg--nova` só nas que chegam agora: o histórico já está na tela
-         * quando a página carrega, e animá-lo seria desfile sem motivo. */
-        el.className = "msg msg--nova msg--" + classe;
+        el.className = classe;
+        if (texto) el.textContent = texto;
         fluxo.appendChild(el);
         return el;
     }
 
-    /* A bolha do mentor tem duas partes: o traço na margem, que ancora o turno
-     * visualmente, e a prosa. O texto que chega no stream vai só na segunda. */
     function bolhaDoMentor() {
-        var el = bolha("mentor");
-        var marca = document.createElement("span");
-        marca.className = "msg-marca";
-        marca.setAttribute("aria-hidden", "true");
-        el.appendChild(marca);
-        var prosa = document.createElement("div");
+        var el = novo("ele escrevendo");
+        el.appendChild(document.createElement("b")).textContent = "Mentor";
+        var prosa = el.appendChild(document.createElement("div"));
         prosa.className = "prosa";
-        el.appendChild(prosa);
         return { bolha: el, prosa: prosa };
     }
 
@@ -59,13 +56,9 @@
             var p = document.createElement("p");
             paragrafo.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(function (parte) {
                 if (/^\*\*[\s\S]+\*\*$/.test(parte)) {
-                    var forte = document.createElement("strong");
-                    forte.textContent = parte.slice(2, -2);
-                    p.appendChild(forte);
+                    p.appendChild(document.createElement("strong")).textContent = parte.slice(2, -2);
                 } else if (/^`[^`]+`$/.test(parte)) {
-                    var cod = document.createElement("code");
-                    cod.textContent = parte.slice(1, -1);
-                    p.appendChild(cod);
+                    p.appendChild(document.createElement("code")).textContent = parte.slice(1, -1);
                 } else if (parte) {
                     p.appendChild(document.createTextNode(parte));
                 }
@@ -75,40 +68,59 @@
     }
 
     function ocupado(estado) {
-        enviar.classList.toggle("is-busy", estado);
         enviar.disabled = estado;
         fluxo.setAttribute("aria-busy", estado ? "true" : "false");
     }
 
+    function avisar(texto) {
+        if (rodape) rodape.textContent = texto || DICA;
+    }
+
+    /* A resposta caiu no meio: o que chegou fica, e a decisão de pedir de novo
+     * é de quem lê (ver a nota 1 lá em cima). */
+    function interrompida(turno, texto) {
+        var er = turno.bolha.appendChild(document.createElement("p"));
+        er.className = "er";
+        er.textContent = "A resposta foi interrompida.";
+        var botao = turno.bolha.appendChild(document.createElement("button"));
+        botao.type = "button";
+        botao.className = "btn2";
+        botao.textContent = "Perguntar de novo";
+        botao.addEventListener("click", function () {
+            botao.remove();
+            perguntar(texto);
+        });
+        rolarParaOFim();
+    }
+
+    function encerrar(turno) {
+        if (fonte) fonte.close();
+        fonte = null;
+        turno.bolha.classList.remove("escrevendo");
+        ocupado(false);
+    }
+
     function perguntar(texto) {
-        var vazio = fluxo.querySelector(".chat-vazio");
+        var vazio = fluxo.querySelector("[data-vazio]");
         if (vazio) vazio.remove();
 
-        var minha = bolha("aluno");
-        minha.appendChild(document.createElement("p")).textContent = texto;
-
+        novo("eu", texto);
         var turno = bolhaDoMentor();
-        var resposta = turno.prosa;
-        turno.bolha.classList.add("is-escrevendo");
         var acumulado = "";
         var chegouTexto = false;
         ocupado(true);
-        rodape.textContent = "";
+        avisar("");
         rolarParaOFim();
 
         var url = caixa.dataset.stream + "?pergunta=" + encodeURIComponent(texto);
         if (caixa.dataset.passo) url += "&passo=" + caixa.dataset.passo;
-
         fonte = new EventSource(url);
 
         fonte.addEventListener("delta", function (e) {
             acumulado += JSON.parse(e.data).texto;
-            pintar(resposta, acumulado);
-            /* Só a primeira vez: no instante do envio a bolha do mentor ainda
-             * está vazia, então rolar então não mostra nada. Rolar de novo no
-             * primeiro pedaço de texto garante que pelo menos o começo da
-             * resposta apareça, sem perseguir o texto a cada pedaço seguinte
-             * (a pessoa fica onde quiser depois disso). */
+            pintar(turno.prosa, acumulado);
+            /* Só a primeira vez: rolar garante que o começo da resposta
+             * apareça, sem perseguir o texto a cada pedaço seguinte. */
             if (!chegouTexto) {
                 chegouTexto = true;
                 rolarParaOFim();
@@ -116,59 +128,51 @@
         });
 
         fonte.addEventListener("ferramenta", function (e) {
-            rodape.textContent = "ajustando o plano (" + JSON.parse(e.data).nome + ")…";
+            avisar("ajustando o plano (" + JSON.parse(e.data).nome + ")…");
         });
 
         fonte.addEventListener("fim", function () {
-            fonte.close();
-            fonte = null;
-            turno.bolha.classList.remove("is-escrevendo");
-            ocupado(false);
-            // O custo em dólar não é informação para quem está aprendendo;
-            // quem cuida da conta olha a página de conta, não o rodapé do chat.
-            rodape.textContent = "";
+            encerrar(turno);
+            avisar("");
             campo.focus();
         });
 
         fonte.addEventListener("erro", function (e) {
-            fonte.close();
-            fonte = null;
-            turno.bolha.classList.remove("is-escrevendo");
-            ocupado(false);
-            turno.bolha.remove();
-            var aviso = bolha("erro");
-            aviso.textContent = JSON.parse(e.data).mensagem;
+            encerrar(turno);
+            turno.prosa.remove();
+            var er = turno.bolha.appendChild(document.createElement("p"));
+            er.className = "er";
+            er.textContent = JSON.parse(e.data).mensagem;
             rolarParaOFim();
         });
 
         fonte.onerror = function () {
             if (!fonte) return;
-            fonte.close();
-            fonte = null;
-            turno.bolha.classList.remove("is-escrevendo");
-            ocupado(false);
-            rodape.textContent = acumulado
-                ? "a conexão caiu no meio. O trecho acima foi salvo"
-                : "a conexão caiu antes de a resposta começar";
+            encerrar(turno);
+            interrompida(turno, texto);
         };
     }
 
+    window.Dojo = window.Dojo || {};
+    window.Dojo.perguntar = perguntar;
+    window.Dojo.campoDoChat = campo;
+
     /* "Estou travado": preenche o começo da pergunta e devolve o cursor. Não
      * envia sozinho. O mentor precisa do sintoma, e só quem travou sabe qual é. */
-    var travado = caixa.querySelector("[data-travado]");
-    if (travado) {
-        travado.addEventListener("click", function () {
-            if (!campo.value.trim()) {
-                campo.value = "Estou travado neste passo. O que tentei até agora: ";
-            }
-            ajustarAltura();
-            campo.focus();
-            campo.setSelectionRange(campo.value.length, campo.value.length);
-        });
+    function travar() {
+        if (!campo.value.trim()) {
+            campo.value = "Estou travado neste passo. O que tentei até agora: ";
+        }
+        ajustarAltura();
+        campo.focus();
+        campo.setSelectionRange(campo.value.length, campo.value.length);
     }
+    window.Dojo.travar = travar;
+    var travado = caixa.querySelector("[data-travado]");
+    if (travado) travado.addEventListener("click", travar);
 
-    /* O campo cresce com o texto até um teto (definido no CSS). Sem isto, uma
-     * pergunta de cinco linhas fica rolando dentro de duas. */
+    /* O campo cresce com o texto até um teto (no CSS). Altura é medida do
+     * conteúdo, por isso vai pelo CSSOM e não por classe. */
     function ajustarAltura() {
         campo.style.height = "auto";
         campo.style.height = campo.scrollHeight + "px";
@@ -184,8 +188,7 @@
         perguntar(texto);
     });
 
-    /* Enter envia, Shift+Enter quebra linha: o campo é de pergunta, não de
-     * redação, e quem escreve código está acostumado com esse par. */
+    /* Enter envia, Shift+Enter quebra linha. */
     campo.addEventListener("keydown", function (e) {
         if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
@@ -198,28 +201,6 @@
     window.addEventListener("pagehide", function () {
         if (fonte) fonte.close();
     });
-
-    /* Modal do chat no celular: abre em tela cheia, fecha sem navegar. O
-     * botão que abre fica fora de `caixa` (é botão flutuante da página do
-     * passo, não do chat em si); o que fecha mora dentro do cabeçalho do
-     * chat. Nenhum dos dois existe na tela dedicada (ver mentoria/_chat.html),
-     * então checar a presença antes de ligar o clique. */
-    var abrirMovel = document.querySelector("[data-chat-abrir]");
-    var fecharMovel = caixa.querySelector("[data-chat-fechar]");
-    if (abrirMovel) {
-        abrirMovel.addEventListener("click", function () {
-            caixa.classList.add("is-aberto");
-            document.body.classList.add("chat-travado");
-            campo.focus();
-            rolarParaOFim();
-        });
-    }
-    if (fecharMovel) {
-        fecharMovel.addEventListener("click", function () {
-            caixa.classList.remove("is-aberto");
-            document.body.classList.remove("chat-travado");
-        });
-    }
 
     rolarParaOFim();
 })();
