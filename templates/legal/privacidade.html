@@ -1,29 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Privacidade{% endblock %}
 {% block content %}
-<div class="page page--leitura">
-    <div class="page-head">
-        <span class="ds-kicker">Legal</span>
-        <h1 class="ds-h1">Privacidade</h1>
-    </div>
-    <section class="ds-card prosa">
-        <h2>O que fica guardado</h2>
-        <p>Seus projetos, planos, passos e conversas com o mentor. Também o consumo mensal de API, para o controle de limite, e o código que você tenha enviado para revisão enquanto esse recurso existiu.</p>
+<div class="legal">
+    <h1>Privacidade</h1>
+    <h2>O que fica guardado</h2>
+    <p>Seus projetos, planos, passos e conversas com o mentor. Também o consumo mensal de API, para o controle de limite, e o código que você tenha enviado para revisão enquanto esse recurso existiu.</p>
 
-        <h2>O que sai daqui</h2>
-        <p>Para responder, o app envia à API da Anthropic o contexto do projeto, o passo em foco, o histórico recente da conversa e o código que você colar. Não são enviados sua senha nem seu e-mail.</p>
+    <h2>O que sai daqui</h2>
+    <p>Para responder, o app envia à API da Anthropic o contexto do projeto, o passo em foco, o histórico recente da conversa e o código que você colar. Não são enviados sua senha nem seu e-mail.</p>
 
-        <h2>Monitoramento</h2>
-        <p>Dois serviços de terceiros ajudam a manter o Dojo no ar, e nenhum deles recebe seus projetos, conversas ou código. O <strong>Sentry</strong> recebe o relatório técnico de um erro quando ele acontece — mensagem, arquivo e linha —, configurado para não enviar dados pessoais junto: sem identificação de usuário, sem cookies e sem endereço IP; a conta fica na região europeia do serviço, com armazenamento na Alemanha. O <strong>Grafana Cloud</strong> recebe os indicadores de saúde do servidor e uma cópia dos registros técnicos de execução, com o endereço IP mascarado antes do envio — o último octeto é zerado aqui mesmo, de modo que o endereço completo não sai do servidor; a instância fica em São Paulo. Nenhum dos dois usa o que recebe para publicidade, perfilamento ou treinamento de modelos.</p>
+    <h2>Monitoramento</h2>
+    <p>Dois serviços de terceiros ajudam a manter o Dojo no ar, e nenhum deles recebe seus projetos, conversas ou código. O <strong>Sentry</strong> recebe o relatório técnico de um erro quando ele acontece (mensagem, arquivo e linha), configurado para não enviar dados pessoais junto: sem identificação de usuário, sem cookies e sem endereço IP; a conta fica na região europeia do serviço, com armazenamento na Alemanha. O <strong>Grafana Cloud</strong> recebe os indicadores de saúde do servidor e uma cópia dos registros técnicos de execução, com o endereço IP mascarado antes do envio: o último octeto é zerado aqui mesmo, de modo que o endereço completo não sai do servidor; a instância fica em São Paulo. Nenhum dos dois usa o que recebe para publicidade, perfilamento ou treinamento de modelos.</p>
 
-        <h2>Quem paga a API</h2>
-        <p>A chave de acesso à Anthropic é de quem hospeda o Dojo, e é usada para todas as contas. Você não precisa de chave própria e não é cobrado pelas respostas.</p>
+    <h2>Quem paga a API</h2>
+    <p>A chave de acesso à Anthropic é de quem hospeda o Dojo, e é usada para todas as contas. Você não precisa de chave própria e não é cobrado pelas respostas.</p>
 
-        <h2>Conta de visitante</h2>
-        <p>A conta de visitante não pede nome, e-mail nem senha. O endereço de IP é usado apenas para limitar quantas contas de visita podem ser criadas em sequência, e não fica associado à conta. Passadas {{ visitante_ttl }} horas, a conta e tudo que ela produziu são apagados.</p>
+    <h2>Conta de visitante</h2>
+    <p>A conta de visitante não pede nome, e-mail nem senha. O endereço de IP é usado apenas para limitar quantas contas de visita podem ser criadas em sequência, e não fica associado à conta. Passadas {{ visitante_ttl }} horas, a conta e tudo que ela produziu são apagados.</p>
 
-        <h2>Levar e apagar</h2>
-        <p>Na página da conta você baixa tudo em JSON e pode excluir a conta. A exclusão apaga em cascata projetos, planos, passos, conversas e submissões.</p>
-    </section>
+    <h2>Levar e apagar</h2>
+    <p>Na página da conta você baixa tudo em JSON e pode excluir a conta. A exclusão apaga em cascata projetos, planos, passos, conversas e submissões.</p>
 </div>
 {% endblock %}

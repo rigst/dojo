@@ -1,0 +1,32 @@
+{% load static enso %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %} · Dojo</title>
+    <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+    <link rel="icon" href="{% static 'favicon-32.png' %}" sizes="32x32" type="image/png">
+    <link rel="stylesheet" href="{% static 'fonts/fonts.css' %}">
+    <link rel="stylesheet" href="{% static 'css/dojo.css' %}">
+    <script src="{% static 'js/tema.js' %}"></script>
+</head>
+{% comment %}
+A 404 e a 500 são a mesma tela: sem menu, só a marca no topo. A 500 é
+renderizada quando algo já falhou, então não pode depender de usuário, sessão,
+banco nem context processor; a 404 segue o mesmo molde para as duas não
+divergirem. Por isso nada aqui lê `user`, `request` ou `marca`, e o script
+do tema vai sem nonce: sem `request` não há nonce para ler, e a CSP aceita
+'self' para script de arquivo.
+{% endcomment %}
+<body class="fora">
+<main class="erro" id="conteudo">
+    <header class="so-marca"><a class="app" href="/">{% include "core/_marca.html" %}Dojo</a></header>
+    <div class="nada">
+        {% block anel %}{% endblock %}
+        <div>
+            {% block texto %}{% endblock %}
+        </div>
+    </div>
+</main>
+</body>
+</html>
