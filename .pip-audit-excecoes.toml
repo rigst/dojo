@@ -1,0 +1,9 @@
+# Exceções pontuais do pip-audit (rigst/ci, RUNBOOK 9.6). Uma por advisory,
+# com motivo e prazo de no máximo 30 dias; vencida, o CI volta a reprovar.
+# Remova o bloco assim que sair versão corrigida do pacote.
+
+[[excecao]]
+id = "CVE-2026-137940"
+pacote = "pillow"
+motivo = "Falha no ImageMath, que o app não usa. O Pillow só entra pelas dependências de teste (comparação visual em testes_navegador, Image.open e convert) e não está no requirements.lock de produção. Sem versão corrigida no PyPI em 23/12/2026."
+expira = 2027-01-21
