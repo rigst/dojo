@@ -24,7 +24,7 @@
         </div>
         <div class="cp">
             <label for="etapa-{{ etapa.pk }}-objetivo">O que ela entrega</label>
-            <input id="etapa-{{ etapa.pk }}-objetivo" name="objetivo" value="{{ etapa.objetivo }}">
+            <textarea id="etapa-{{ etapa.pk }}-objetivo" name="objetivo" rows="1" data-cresce>{{ etapa.objetivo }}</textarea>
         </div>
         <button type="submit" class="btn2">Salvar etapa</button>
     </form>

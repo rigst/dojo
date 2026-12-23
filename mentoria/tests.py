@@ -98,6 +98,57 @@ def test_stream_responde_em_pedacos_e_grava_a_conversa(client, aluno, projeto):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_resposta_ao_vivo_e_o_mesmo_markdown_da_pagina_recarregada(
+    client, aluno, projeto, monkeypatch
+):
+    """Cada pintura ao vivo é o filtro `prosa` do texto acumulado até ali, e a
+    última é exatamente o HTML que a conversa mostra depois do F5."""
+    from core.templatetags.prosa import prosa
+    from ia.motores.fake_motor import RESPOSTA_CHAT
+    from mentoria import views
+
+    monkeypatch.setattr(views, "INTERVALO_PINTURA", 0)
+    client.force_login(aluno)
+    eventos = _eventos(
+        client.get(f"/projetos/{projeto.pk}/chat/stream/", {"pergunta": "por que migration?"})
+    )
+    pinturas = [dados["html"] for evento, dados in eventos if evento == "delta"]
+
+    pedacos = [pedaco + "\n\n" for pedaco in RESPOSTA_CHAT.split("\n\n")]
+    assert pinturas == [str(prosa("".join(pedacos[: i + 1]))) for i in range(len(pedacos))]
+
+    mentor = Conversa.objects.get(projeto=projeto).mensagens.last()
+    assert pinturas[-1] == str(prosa(mentor.conteudo))
+    recarregada = client.get(f"/projetos/{projeto.pk}/chat/").content.decode()
+    assert pinturas[-1] in recarregada
+
+    # Itálico vira itálico; asterisco dentro de código continua asterisco.
+    assert "<em>antes</em>" in pinturas[-1]
+    assert "<code>*args</code>" in pinturas[-1]
+    assert "def criar(*campos, **opcoes):" in pinturas[-1]
+    assert "<li>" in pinturas[-1]
+
+
+def test_resposta_ao_vivo_nao_pinta_a_cada_pedaco(monkeypatch):
+    """Pedaços que chegam juntos viram uma pintura só, e o que sobrou depois da
+    última vai inteiro no fim: nada do que o mentor escreveu fica de fora."""
+    from mentoria import views
+
+    relogio = iter([10.0, 10.05, 10.2, 10.25, 10.3])
+    monkeypatch.setattr(views.time, "monotonic", lambda: next(relogio))
+    ao_vivo = views.RespostaAoVivo()
+
+    assert ao_vivo.somar("*um* ") is not None
+    assert ao_vivo.somar("dois ") is None
+    assert ao_vivo.somar("três") is not None
+    assert ao_vivo.resto() is None
+    assert ao_vivo.somar(" *quatro*") is None
+    final = ao_vivo.resto()
+    assert "<em>um</em> dois três <em>quatro</em>" in json.loads(final.split("data: ")[1])["html"]
+    assert ao_vivo.texto == "*um* dois três *quatro*"
+
+
+@pytest.mark.django_db(transaction=True)
 def test_stream_sem_pergunta_recusa(client, aluno, projeto):
     client.force_login(aluno)
     assert client.get(f"/projetos/{projeto.pk}/chat/stream/").status_code == 400

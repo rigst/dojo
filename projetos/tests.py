@@ -227,6 +227,29 @@ def test_tela_do_projeto_destaca_o_passo_da_vez(client, aluno, projeto):
     assert f'href="/projetos/passo/{primeiro.pk}/"'.encode() in conteudo
 
 
+def test_aviso_do_proximo_passo_so_aparece_na_etapa_da_vez(client, aluno, projeto):
+    from asgiref.sync import async_to_sync
+
+    from projetos.servicos import gerar_e_salvar_plano
+
+    # Plano gerado aos poucos: todas as etapas abertas, só a primeira com passo.
+    plano, _uso = async_to_sync(gerar_e_salvar_plano)(projeto, aluno, "")
+    etapas = list(plano.etapas.order_by("ordem"))
+    assert len(etapas) >= 2
+    assert not any(etapa.passos_prontos for etapa in etapas)
+
+    client.force_login(aluno)
+    html = client.get(f"/projetos/{projeto.pk}/").content.decode()
+    aviso = "O mentor prepara o próximo passo"
+    assert html.count(aviso) == 1
+    # Na seção da primeira etapa, antes do título da segunda.
+    assert html.index(etapas[0].titulo) < html.index(aviso) < html.index(etapas[1].titulo)
+    # As futuras continuam com título e objetivo.
+    for etapa in etapas[1:]:
+        assert etapa.titulo in html
+        assert etapa.objetivo in html
+
+
 def test_passo_bloqueado_e_inacessivel(client, aluno, projeto):
     """Bloqueado é inacessível de verdade: a URL direta não mostra o conteúdo,
     só manda de volta para o passo anterior."""

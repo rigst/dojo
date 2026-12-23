@@ -34,8 +34,17 @@ RESPOSTA_CHAT = (
     "de aplicar.\n\n"
     "**Por que é assim.** A migration é o registro versionado do schema: ela "
     "existe para que o banco de produção chegue ao mesmo estado que o seu, na "
-    "mesma ordem. Olhar o arquivo gerado antes de aplicar é o hábito que evita "
+    "mesma ordem. Olhar o arquivo gerado *antes* de aplicar é o hábito que evita "
     "descobrir uma coluna errada só no deploy.\n\n"
+    # Itálico, lista e asterisco dentro de código: o que o chat ao vivo
+    # precisa mostrar igual à página recarregada (ver RespostaAoVivo).
+    "Para conferir:\n\n"
+    "- rode `makemigrations` e leia o arquivo gerado\n"
+    "- repare que `**kwargs` e `*args` aparecem como estão\n\n"
+    "```python\n"
+    "def criar(*campos, **opcoes):\n"
+    "    return campos * 2\n"
+    "```\n\n"
     "Você saberá que funcionou quando `makemigrations` gerar um arquivo com uma "
     "operação `CreateModel`. O que você espera que aconteça se rodar o comando "
     "duas vezes seguidas?"

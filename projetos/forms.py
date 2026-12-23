@@ -139,4 +139,4 @@ class EtapaForm(forms.ModelForm):
     class Meta:
         model = Etapa
         fields = ("titulo", "objetivo")
-        widgets = {"objetivo": forms.TextInput()}
+        widgets = {"objetivo": forms.Textarea(attrs={"rows": 1})}

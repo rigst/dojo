@@ -7,8 +7,11 @@
  *    reconectar aqui significaria pedir a MESMA resposta de novo, pagando duas
  *    vezes. Reconectar é decisão de quem lê, então vira um botão.
  *
- * 2. Nada aqui usa innerHTML. O texto vem de um modelo de linguagem; ele é
- *    inserido como nó de texto e a formatação leve é montada no DOM.
+ * 2. Nada aqui usa innerHTML. O markdown da resposta é renderizado no
+ *    servidor, pelo mesmo filtro da página recarregada (ver RespostaAoVivo em
+ *    mentoria/views.py), e chega já sanitizado pelo nh3. Mesmo assim ele é lido
+ *    num documento inerte e só as tags e atributos da lista do servidor são
+ *    recriados aqui, nó a nó.
  *
  * `window.Dojo.perguntar` fica exposto para a tela do passo mandar a pergunta
  * escrita na caixa "Travou?" (ver static/js/passo.js).
@@ -47,23 +50,47 @@
         return { bolha: el, prosa: prosa };
     }
 
-    /* Formatação leve do que chega ao vivo: parágrafo, **negrito** e `código`.
-     * O markdown completo é renderizado no servidor quando a página recarrega
-     * (ver core/templatetags/prosa.py, que também sanitiza). */
-    function pintar(destino, texto) {
-        destino.textContent = "";
-        texto.split(/\n{2,}/).forEach(function (paragrafo) {
-            var p = document.createElement("p");
-            paragrafo.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(function (parte) {
-                if (/^\*\*[\s\S]+\*\*$/.test(parte)) {
-                    p.appendChild(document.createElement("strong")).textContent = parte.slice(2, -2);
-                } else if (/^`[^`]+`$/.test(parte)) {
-                    p.appendChild(document.createElement("code")).textContent = parte.slice(1, -1);
-                } else if (parte) {
-                    p.appendChild(document.createTextNode(parte));
-                }
-            });
-            destino.appendChild(p);
+    /* As mesmas listas de core/templatetags/prosa.py (TAGS_PERMITIDAS e
+     * ATRIBUTOS_PERMITIDOS, mais o rel que o nh3 acrescenta nos links). Tag fora
+     * da lista perde a tag e fica o conteúdo, como no nh3. */
+    var TAGS = [
+        "P", "BR", "STRONG", "EM", "CODE", "PRE", "UL", "OL", "LI", "H2", "H3", "H4",
+        "BLOCKQUOTE", "A", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD", "HR",
+        "DETAILS", "SUMMARY", "SPAN",
+    ];
+    var ATRIBUTOS = { A: ["href", "title", "rel"], DETAILS: ["class"], SUMMARY: ["class"] };
+
+    function copiar(origem, destino) {
+        origem.childNodes.forEach(function (no) {
+            if (no.nodeType === Node.TEXT_NODE) {
+                destino.appendChild(document.createTextNode(no.nodeValue));
+            } else if (no.nodeType !== Node.ELEMENT_NODE) {
+                return;
+            } else if (TAGS.indexOf(no.tagName) === -1) {
+                copiar(no, destino);
+            } else {
+                var el = document.createElement(no.tagName.toLowerCase());
+                (ATRIBUTOS[no.tagName] || []).forEach(function (nome) {
+                    if (no.hasAttribute(nome)) el.setAttribute(nome, no.getAttribute(nome));
+                });
+                copiar(no, el);
+                destino.appendChild(el);
+            }
+        });
+    }
+
+    /* Troca o conteúdo da bolha pela resposta inteira até aqui. O bloco de
+     * código longo que o aluno abriu continua aberto na pintura seguinte. */
+    function pintar(destino, html) {
+        var abertos = Array.prototype.map.call(destino.querySelectorAll("details"), function (d) {
+            return d.open;
+        });
+        var lido = new DOMParser().parseFromString(html, "text/html");
+        var novo = document.createDocumentFragment();
+        copiar(lido.body, novo);
+        destino.replaceChildren(novo);
+        destino.querySelectorAll("details").forEach(function (d, i) {
+            if (abertos[i]) d.open = true;
         });
     }
 
@@ -106,7 +133,6 @@
 
         novo("eu", texto);
         var turno = bolhaDoMentor();
-        var acumulado = "";
         var chegouTexto = false;
         ocupado(true);
         avisar("");
@@ -117,8 +143,7 @@
         fonte = new EventSource(url);
 
         fonte.addEventListener("delta", function (e) {
-            acumulado += JSON.parse(e.data).texto;
-            pintar(turno.prosa, acumulado);
+            pintar(turno.prosa, JSON.parse(e.data).html);
             /* Só a primeira vez: rolar garante que o começo da resposta
              * apareça, sem perseguir o texto a cada pedaço seguinte. */
             if (!chegouTexto) {

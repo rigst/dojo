@@ -1,3 +1,29 @@
+/* "O que ela entrega" cresce com o texto.
+ *
+ * O CSS resolve com `field-sizing: content`; isto é só para o navegador que
+ * ainda não o conhece. A altura é medida do conteúdo, por isso vai pelo CSSOM
+ * e não por classe (o mesmo do campo do chat, em static/js/chat.js).
+ */
+(function () {
+    "use strict";
+
+    if (window.CSS && CSS.supports("field-sizing", "content")) return;
+
+    function ajustar(campo) {
+        campo.style.height = "auto";
+        /* scrollHeight não conta a borda, e o campo é border-box. */
+        campo.style.height = campo.scrollHeight + campo.offsetHeight - campo.clientHeight + "px";
+    }
+
+    var campos = document.querySelectorAll("textarea[data-cresce]");
+    campos.forEach(function (campo) {
+        ajustar(campo);
+        campo.addEventListener("input", function () { ajustar(campo); });
+    });
+    /* Largura nova quebra o texto em outro ponto: girar o celular muda a altura. */
+    window.addEventListener("resize", function () { campos.forEach(ajustar); });
+})();
+
 /* Editar o plano: remover passo com "Desfazer".
  *
  * A lixeira some com a linha na hora e mostra o aviso por 8 segundos. O
