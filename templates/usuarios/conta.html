@@ -3,103 +3,66 @@
 {% block title %}Conta{% endblock %}
 
 {% block content %}
-<div class="page page--leitura">
-    <div class="page-head">
-        <span class="ds-kicker">Você</span>
-        <h1 class="ds-h1">Conta</h1>
-        <p class="page-sub">{{ user.get_username }}{% if user.email %} · {{ user.email }}{% endif %}</p>
+<div class="nv cur ct2">
+    <div class="head">
+        <h1>Conta</h1>
+        {% if not user.eh_visitante %}<p class="sub">{{ user.get_username }}{% if user.email %}, {{ user.email }}{% endif %}</p>{% endif %}
     </div>
 
     {% if user.eh_visitante %}
-    <section class="aviso-visita">
-        {% include "core/_selo.html" with grande=1 glifo="客" rotulo="Conta de visitante" %}
+    <section class="visita">
+        {% include "core/_selo.html" with glifo="客" rotulo="Conta de visitante" %}
         <div>
-            <h2 class="ds-h2">Você está de visita</h2>
-            <p>
-                Esta conta foi criada sem cadastro e é apagada
-                {{ visitante_ttl }} horas depois de nascer, junto com os projetos, os
-                planos e as conversas que você criar nela. Para guardar o que fizer,
-                crie uma conta.
-            </p>
-            <p class="form-actions">
-                <a class="ds-btn ds-btn--solid" href="{% url 'cadastrar' %}">Criar uma conta</a>
-            </p>
+            <h2>Você está de visita</h2>
+            <p>Esta conta é apagada {{ visitante_ttl }} horas depois de criada, junto com os projetos, os planos e as conversas. Para guardar o que fizer, crie uma conta.</p>
+            <a class="btn" href="{% url 'cadastrar' %}">Criar uma conta</a>
         </div>
     </section>
     {% endif %}
 
-    <section class="ds-card">
-        <h2 class="secao-titulo">Gasto do mês</h2>
+    <section>
         {% comment %}
         Leitura, não controle: o teto é definido por quem hospeda o app, porque
         a chave da Anthropic é uma só, do provedor, e é a conta dele que cada
         resposta consome.
         {% endcomment %}
-        <div class="stats">
-            <div class="stat">
-                <span class="stat-label">Gasto</span>
-                <span class="stat-valor num">US$ {{ uso.custo_usd|floatformat:2 }}</span>
-            </div>
-            <div class="stat">
-                <span class="stat-label">Limite</span>
-                <span class="stat-valor num">US$ {{ limite|floatformat:2 }}</span>
-            </div>
-            <div class="stat">
-                <span class="stat-label">Respostas</span>
-                <span class="stat-valor num">{{ uso.mensagens }}</span>
-            </div>
+        <h2>Gasto do mês</h2>
+        <div class="gasto">
+            <b>US$ {{ uso.custo_usd|floatformat:2 }}</b>
+            <span>de US$ {{ limite|floatformat:2 }}, em {{ uso.mensagens }} resposta{{ uso.mensagens|pluralize }}</span>
         </div>
-        <div class="ds-progress" style="margin-top:1rem">
-            <span class="ds-progress-fill" data-pct="{{ pct_uso }}"></span>
-        </div>
-        <p class="campo-ajuda">
-            {% if user.limite_e_excecao %}
-            Este é um limite definido para a sua conta pela administração do app.
-            {% else %}
-            O limite é o padrão do sistema, definido por quem hospeda o app.
-            {% endif %}
-            Ele volta a zero na virada do mês; ao chegar nele, o mentor para de
-            responder até lá.
+        <div class="traco"><i data-pct="{{ pct_uso }}"></i></div>
+        <p class="gasto-nota">
+            {% if user.limite_e_excecao %}Este limite foi definido para a sua conta pela administração do app.{% else %}O limite é definido por quem hospeda o app{% endif %}
+            e volta a zero na virada do mês. Ao chegar nele, o mentor para de responder até lá.
         </p>
     </section>
 
     {% if not user.eh_visitante %}
-    <section class="ds-card">
-        <h2 class="secao-titulo">Senha</h2>
-        <p class="ds-muted">Trocar a senha encerra as outras sessões abertas nesta conta.</p>
-        <p><a class="ds-btn" href="{% url 'senha_trocar' %}">Trocar senha</a></p>
+    <section>
+        <h2>Senha</h2>
+        <p>Trocar a senha encerra as outras sessões abertas nesta conta.</p>
+        <a class="btn2" href="{% url 'senha_trocar' %}">Trocar senha</a>
     </section>
     {% endif %}
 
-    <section class="ds-card">
-        <h2 class="secao-titulo">Seus dados</h2>
-        <p class="ds-muted">Projetos, planos, passos e conversas são seus. Leve embora quando quiser.</p>
-        <p><a class="ds-btn" href="{% url 'exportar_dados' %}">Baixar tudo em JSON</a></p>
-
-        <details class="codigo-guardado" style="margin-top:1.5rem">
-            <summary>{% if user.eh_visitante %}encerrar a visita agora{% else %}excluir minha conta{% endif %}</summary>
-            <form method="post" action="{% url 'excluir_conta' %}" class="form-campos" style="padding:0 .9rem .9rem">
-                {% csrf_token %}
-                <p>
-                    {% if user.eh_visitante %}
-                    Apaga esta conta de visitante e tudo que você criou nela, sem esperar o prazo.
-                    {% else %}
-                    Apaga a conta e tudo que está ligado a ela. Não dá para desfazer.
-                    {% endif %}
-                </p>
-                <div class="campo">
-                    <label for="confirmacao">Digite <strong>{{ user.get_username }}</strong> para confirmar</label>
-                    <input id="confirmacao" name="confirmacao" autocomplete="off">
-                </div>
-                <div class="form-actions">
-                    <button type="submit"
-                            class="ds-btn ds-btn--perigo"
-                            data-confirmar="Apagar a conta e todos os dados?">
-                        {% if user.eh_visitante %}Encerrar a visita{% else %}Excluir conta{% endif %}
-                    </button>
-                </div>
-            </form>
-        </details>
+    <section>
+        <h2>Seus dados</h2>
+        <p>Projetos, planos, passos e conversas são seus. Leve embora quando quiser.</p>
+        <a class="btn2" href="{% url 'exportar_dados' %}">Baixar tudo em JSON</a>
     </section>
+
+    <form method="post" action="{% url 'excluir_conta' %}">
+        {% csrf_token %}
+        <section>
+            <h2>{% if user.eh_visitante %}Encerrar a visita{% else %}Excluir a conta{% endif %}</h2>
+            <p>{% if user.eh_visitante %}Apaga esta conta de visitante e tudo que você criou nela, sem esperar o prazo.{% else %}Apaga a conta e tudo que está ligado a ela. Não dá para desfazer.{% endif %}</p>
+            <div class="cp">
+                <label for="confirmacao">Digite “{{ user.get_username }}” para confirmar</label>
+                <input id="confirmacao" name="confirmacao" autocomplete="off">
+            </div>
+            <button type="submit" class="btn3" data-confirmar="Apagar a conta e todos os dados?">{% if user.eh_visitante %}Encerrar a visita{% else %}Excluir conta{% endif %}</button>
+        </section>
+    </form>
 </div>
 {% endblock %}

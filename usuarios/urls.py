@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from usuarios import views
+from usuarios import views, views_senha
 
 urlpatterns = [
     # A view é nossa por causa da trava de força bruta e do
@@ -39,7 +39,7 @@ urlpatterns = [
     ),
     path(
         "senha/recuperar/enviado/",
-        auth_views.PasswordResetDoneView.as_view(template_name="usuarios/senha_enviado.html"),
+        views_senha.LinkEnviado.as_view(),
         name="password_reset_done",
     ),
     path(
