@@ -1,6 +1,5 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="pt-br" class="ds-root"
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br"
       {% if user.is_authenticated %}data-tema-fonte="servidor"{% endif %}
       {% if user.is_authenticated and user.tema != "auto" %}data-tema="{{ user.tema }}"{% endif %}>
 <head>
@@ -19,163 +18,82 @@
     <link rel="apple-touch-icon" href="{% static 'apple-touch-icon.png' %}">
 
     {% comment %}
-    Três famílias japonesas com latim próprio, vendorizadas em static/fonts/
-    (SIL OFL 1.1, ver OFL.txt) — sem CDN do Google, para não vazar o IP de quem
-    visita. O latim desenhado por uma fundição japonesa herda a proporção e o
-    ritmo do desenho dos kana, e é o que dá o sotaque sem precisar de nenhum
-    ornamento oriental por cima. O Zen Old Mincho ainda traz o kanji do carimbo
-    (済) e os outros três usados na interface (客, 場, 道).
+    Mona Sans no corpo, Geist Mono nos números e no código, Zen Old Mincho só
+    em título e no selo (済, 客). Vendorizadas em static/fonts/ (SIL OFL 1.1,
+    ver OFL.txt), sem CDN do Google: o app não vaza o IP de quem visita.
     {% endcomment %}
     <link rel="stylesheet" href="{% static 'fonts/fonts.css' %}">
-
     <link rel="stylesheet" href="{% static 'css/dojo.css' %}">
 
     {% comment %}
-    Para quem está autenticado, o atributo no elemento html já vem do servidor e é
-    aplicado antes de qualquer pintura. Nenhuma tela pisca ao navegar.
-
-    Para quem não está, a escolha mora no navegador, e ela precisa ser aplicada
-    ANTES do CSS pintar: fazer isso no fim do body significaria um flash branco
-    na cara de quem escolheu o escuro, a cada página.
+    O tema precisa estar no <html> ANTES do CSS pintar, senão quem escolheu o
+    escuro leva um clarão a cada página. Script externo e síncrono no head, em
+    vez de inline: a CSP não precisa abrir exceção para ele.
     {% endcomment %}
-    <script nonce="{{ request.csp_nonce }}">
-      (function () {
-        try {
-          var raiz = document.documentElement;
-          if (raiz.dataset.temaFonte === "servidor") return;
-          var escolha = localStorage.getItem("dojo-tema");
-          if (escolha === "claro" || escolha === "escuro") raiz.dataset.tema = escolha;
-        } catch (e) {}
-      })();
-    </script>
+    <script src="{% static 'js/tema.js' %}" nonce="{{ request.csp_nonce }}"></script>
     {% block extra_head %}{% endblock %}
 </head>
-<body class="{% if user.is_authenticated %}app-shell{% else %}app-public{% endif %} {% block body_class %}{% endblock %}">
+<body class="{% if not user.is_authenticated %}fora {% endif %}{% block body_class %}{% endblock %}">
 
-<a class="ds-pular" href="#conteudo">Pular para o conteúdo</a>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
+{% block corpo %}
 {% if user.is_authenticated %}
-    <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Abrir menu de navegação">
-
-    <aside class="app-side">
-        <div class="app-side-head">
-            <a class="app-brand" href="{% url 'painel' %}">
-                {% include "core/_marca.html" %}
-                <span class="app-brand-word">{{ marca }}</span>
-                <span class="app-brand-kanji" aria-hidden="true">道場</span>
-            </a>
-            <label for="nav-toggle" class="nav-burger">
-                {% include "core/_ico.html" with ico="fechar" %}
-            </label>
-        </div>
-
-        <a class="ds-btn nav-destaque" href="{% url 'projeto_novo' %}">
-            {% include "core/_ico.html" with ico="novo" %}
-            <span>Novo projeto</span>
-        </a>
-
-        <nav class="app-nav" aria-label="Navegação principal">
-            <div class="nav-group">
-                <span class="nav-label">Prática</span>
-                <a href="{% url 'painel' %}" class="nav-link{% if request.path == '/' %} is-active{% endif %}">
-                    {% include "core/_ico.html" with ico="painel" %}
-                    <span>Painel</span>
-                </a>
-            </div>
-
-            {% if projetos_lateral %}
-            <div class="nav-group">
-                <span class="nav-label">Projetos</span>
-                {% for projeto in projetos_lateral %}
-                <a href="{{ projeto.get_absolute_url }}"
-                   class="nav-link nav-link--projeto{% if projeto.get_absolute_url == request.path %} is-active{% endif %}"
-                   title="{{ projeto.titulo }}">
-                    {% include "core/_ico.html" with ico="projeto" %}
-                    <span>{{ projeto.titulo }}</span>
-                </a>
-                {% endfor %}
-            </div>
-            {% endif %}
-
-            <div class="nav-group">
-                <span class="nav-label">Você</span>
-                <a href="{% url 'conta' %}" class="nav-link{% if '/conta/' in request.path %} is-active{% endif %}">
-                    {% include "core/_ico.html" with ico="conta" %}
-                    <span>Conta</span>
-                </a>
-            </div>
-        </nav>
-
-        <div class="app-side-foot">
-            <div class="app-side-rodape">
-                {% include "core/_tema.html" %}
-                <div class="pe-legal">
-                    <a href="{% url 'termos' %}">Termos</a>
-                    <a href="{% url 'privacidade' %}">Privacidade</a>
-                    <a href="https://github.com/rigst/dojo" target="_blank" rel="noreferrer">Código-fonte (AGPL-3.0)</a>
-                </div>
-                <form method="post" action="{% url 'logout' %}" class="app-inline-form">
-                    {% csrf_token %}
-                    <button type="submit" class="app-sair">
-                        Sair
-                        {% include "core/_ico.html" with ico="sair" %}
-                    </button>
-                </form>
-            </div>
-        </div>
-    </aside>
-
-    <div class="app-frame">
-        <div class="app-topo">
-            <label for="nav-toggle" class="nav-burger" aria-label="Abrir menu">
-                {% include "core/_ico.html" with ico="menu" %}
-            </label>
-            <a class="app-brand" href="{% url 'painel' %}">
-                {% include "core/_marca.html" %}
-                <span class="app-brand-word">{{ marca }}</span>
-            </a>
-            {% include "core/_tema.html" %}
-        </div>
-        <main class="app-main" id="conteudo">
-{% else %}
-    <main class="app-main app-main--public" id="conteudo">
-{% endif %}
-
-{% comment %}
-Um bloco `content` só, servido por dois invólucros. Ter um bloco para cada
-estado deixaria toda tela pública precisando lembrar qual dos dois usar.
-{% endcomment %}
-{% block content %}{% endblock %}
-
-{% if user.is_authenticated %}
-        </main>
+<aside class="menu" data-menu>
+    <a class="app" href="{% url 'painel' %}">{% include "core/_marca.html" %}{{ marca }}</a>
+    <button type="button" class="burger" data-menu-botao aria-expanded="false" aria-controls="menu-principal">Menu</button>
+    <nav id="menu-principal" aria-label="Principal">
+        <a href="{% url 'painel' %}"{% if request.path == "/" or "/projetos/" in request.path %} aria-current="page"{% endif %}>Projetos</a>
+        <a href="{% url 'conta' %}"{% if "/conta/" in request.path %} aria-current="page"{% endif %}>Conta</a>
+    </nav>
+    <div class="lg">
+        {% include "core/_tema.html" %}
+        <a href="{% url 'termos' %}">Termos</a>
+        <a href="{% url 'privacidade' %}">Privacidade</a>
+        <a href="https://github.com/rigst/dojo" target="_blank" rel="noreferrer">Código-fonte (AGPL-3.0)</a>
     </div>
-{% else %}
-    </main>
+    <div class="sig"><img src="{% static 'img/stolben-marca.svg' %}" width="18" height="18" alt="">um app stolben</div>
+    <div class="me">
+        <span>{{ user.get_username }}</span>
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Sair</button>
+        </form>
+    </div>
+</aside>
 {% endif %}
 
 {% comment %}
-Avisos no canto inferior direito: perto de onde a mão está e longe do conteúdo,
-que não precisa se mexer para dar espaço a eles. role="status" faz o leitor de
-tela anunciar sem roubar o foco.
+Um bloco `content` só, servido por dois invólucros. Quem não entrou vê as
+páginas soltas (termos, privacidade) sem o menu: ele só teria "Entrar" para
+oferecer, e a marca no topo já leva até lá.
 {% endcomment %}
-{% if messages %}
-<div class="ds-avisos" role="status" aria-live="polite" data-avisos>
+<main id="conteudo"{% if not user.is_authenticated %} class="solto"{% endif %}>
+    {% if not user.is_authenticated %}
+    <header class="so-marca"><a class="app" href="{% url 'login' %}">{% include "core/_marca.html" %}{{ marca }}</a></header>
+    {% elif user.eh_visitante %}
+    <div class="guest">
+        <span>Conta de visitante. Tudo aqui é apagado em {{ visitante_ttl }} horas.</span>
+        <a class="lk" href="{% url 'cadastrar' %}">Criar conta</a>
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+</main>
+{% endblock %}
+
+{% comment %}
+Avisos no canto de baixo, perto de onde a mão está. role="status" faz o leitor
+de tela anunciar sem roubar o foco.
+{% endcomment %}
+<div class="avisos" role="status" aria-live="polite" data-avisos>
     {% for message in messages %}
-    <div class="ds-aviso ds-aviso--{{ message.tags|default:'info' }}">
-        <span class="ds-aviso-marca" aria-hidden="true">
-            {% if message.tags == "error" %}{% include "core/_ico.html" with ico="erro" %}
-            {% elif message.tags == "warning" or message.tags == "info" %}{% include "core/_ico.html" with ico="atencao" %}
-            {% else %}{% include "core/_ico.html" with ico="ok" %}{% endif %}
-        </span>
-        <p>{{ message }}</p>
-        <button type="button" class="ds-aviso-fechar" aria-label="Dispensar aviso">
-            {% include "core/_ico.html" with ico="fechar" %}
-        </button>
+    <div class="aviso{% if message.tags == 'error' %} aviso--erro{% endif %}">
+        <span>{{ message }}</span>
+        <button type="button" class="fecha" aria-label="Dispensar aviso">{% include "core/_ico.html" with ico="fechar" %}</button>
     </div>
     {% endfor %}
+    {% block avisos %}{% endblock %}
 </div>
-{% endif %}
 
 <script src="{% static 'js/htmx.min.js' %}" nonce="{{ request.csp_nonce }}"></script>
 <script src="{% static 'js/dojo-ui.js' %}" nonce="{{ request.csp_nonce }}"></script>
